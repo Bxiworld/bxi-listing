@@ -11,6 +11,30 @@ import QRCode from 'react-qr-code';
 import { getPrevNextStepPaths } from '../../config/categoryFormConfig';
 import { Stepper } from '../AddProduct/AddProductSteps';
 
+function VoucherPointsList({ text, className = 'text-sm text-[#111827]' }) {
+  const points = String(text ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!points.length) return null;
+  return (
+    <div className={`space-y-2 ${className}`}>
+      {points.map((point, index) => (
+        <div
+          key={`${index}-${point.slice(0, 24)}`}
+          className="flex items-start gap-2"
+        >
+          <span
+            aria-hidden
+            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70"
+          />
+          <span>{point}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function VoucherGoLive({ category }) {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -301,7 +325,7 @@ export default function VoucherGoLive({ category }) {
               <div>
                 <p className="text-sm text-[#6B7A99] mb-2">Redemption Steps</p>
                 <div className="bg-[#F8F9FA] p-4 rounded-lg">
-                  <p className="text-sm text-[#111827] whitespace-pre-line">{productData?.RedemptionSteps}</p>
+                  <VoucherPointsList text={productData?.RedemptionSteps} />
                 </div>
               </div>
 
@@ -311,21 +335,24 @@ export default function VoucherGoLive({ category }) {
                   Inclusions
                 </p>
                 <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                  <p className="text-sm text-[#111827] whitespace-pre-line">{productData?.Inclusions}</p>
+                  <VoucherPointsList text={productData?.Inclusions} />
                 </div>
               </div>
 
               <div>
                 <p className="text-sm text-[#6B7A99] mb-2">Exclusions</p>
                 <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                  <p className="text-sm text-[#111827] whitespace-pre-line">{productData?.Exclusions}</p>
+                  <VoucherPointsList text={productData?.Exclusions} />
                 </div>
               </div>
 
               <div>
                 <p className="text-sm text-[#6B7A99] mb-2">Terms & Conditions</p>
                 <div className="bg-[#F8F9FA] p-4 rounded-lg max-h-60 overflow-y-auto">
-                  <p className="text-xs text-[#111827] whitespace-pre-line">{productData?.TermConditions}</p>
+                  <VoucherPointsList
+                    text={productData?.TermConditions}
+                    className="text-xs text-[#111827]"
+                  />
                 </div>
               </div>
 

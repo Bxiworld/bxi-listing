@@ -313,6 +313,45 @@ function formatMinMaxOrderQtySummary(minVal, maxVal) {
   return `${minPart} - ${maxPart}`;
 }
 
+/** Newline-separated voucher points from tech info → visible bullet list. */
+function renderVoucherPoints(text) {
+  const points = String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!points.length) return null;
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {points.map((point, index) => (
+        <Box
+          key={`${index}-${point.slice(0, 24)}`}
+          sx={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 1,
+          }}
+        >
+          <Box
+            component="span"
+            aria-hidden
+            sx={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              bgcolor: "text.secondary",
+              mt: "8px",
+              flexShrink: 0,
+            }}
+          />
+          <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+            {point}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 function getVoucherOfflineAddress(product) {
   const empty = {
     address: "",
@@ -1930,13 +1969,7 @@ export default function ProductPreview() {
                                 >
                                   Inclusions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {inclusions}
-                                </Typography>
+                                {renderVoucherPoints(inclusions)}
                               </Box>
                             )}
                             {exclusions && (
@@ -1949,13 +1982,7 @@ export default function ProductPreview() {
                                 >
                                   Exclusions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {exclusions}
-                                </Typography>
+                                {renderVoucherPoints(exclusions)}
                               </Box>
                             )}
                             {termsAndConditions && (
@@ -1968,13 +1995,7 @@ export default function ProductPreview() {
                                 >
                                   Terms and Conditions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {termsAndConditions}
-                                </Typography>
+                                {renderVoucherPoints(termsAndConditions)}
                               </Box>
                             )}
                           </Stack>
@@ -1993,13 +2014,7 @@ export default function ProductPreview() {
                                 >
                                   Redemption Steps
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {redemptionSteps}
-                                </Typography>
+                                {renderVoucherPoints(redemptionSteps)}
                               </Box>
                             )}
                             {redemptionType && (

@@ -29,7 +29,6 @@ import * as XLSX from 'xlsx';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
-import { Textarea } from '../../components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -84,6 +83,104 @@ function redemptionStepsToString(rs) {
 function countLetters(text) {
   if (!text || typeof text !== 'string') return 0;
   return text.length;
+}
+
+/** One input row per point; stored/submitted as newline-joined text. */
+function textToPoints(value) {
+  const raw = Array.isArray(value)
+    ? value.filter(Boolean).join('\n')
+    : value != null
+      ? String(value)
+      : '';
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.length ? lines : [''];
+}
+
+function pointsToText(points) {
+  return (Array.isArray(points) ? points : [])
+    .map((point) => String(point ?? '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function PointsField({
+  id,
+  label,
+  points,
+  onChange,
+  error,
+  maxLength,
+  letterCount,
+  placeholder = 'Enter point',
+}) {
+  const updatePoint = (index, value) => {
+    onChange(points.map((point, i) => (i === index ? value : point)));
+  };
+  const addPoint = () => onChange([...points, '']);
+  const removePoint = (index) => {
+    if (points.length <= 1) {
+      onChange(['']);
+      return;
+    }
+    onChange(points.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={`${id}-0`}>
+        {label} <span className="text-red-500">*</span>
+      </Label>
+      <div className="space-y-2">
+        {points.map((point, index) => (
+          <div key={`${id}-${index}`} className="flex items-start gap-2">
+            <span className="mt-2.5 w-5 shrink-0 text-xs text-[#6B7A99] text-right">
+              {index + 1}.
+            </span>
+            <Input
+              id={`${id}-${index}`}
+              value={point}
+              placeholder={`${placeholder} ${index + 1}`}
+              onChange={(e) => updatePoint(index, e.target.value)}
+              className={error ? 'border-red-500' : ''}
+            />
+            {points.length > 1 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 mt-0.5 text-[#6B7A99] hover:text-red-500"
+                onClick={() => removePoint(index)}
+                aria-label={`Remove point ${index + 1}`}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1"
+          onClick={addPoint}
+        >
+          <Plus className="w-4 h-4" />
+          Add more
+        </Button>
+        <div className="flex items-center gap-3 ml-auto">
+          {error ? <p className="text-sm text-red-500">{error}</p> : null}
+          <p className="text-xs text-gray-500">
+            {letterCount} / {maxLength}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function offlineAddressFromProduct(p) {
@@ -558,6 +655,10 @@ export default function VoucherTechInfo({ category }) {
   const [onlineUrlLetters, setOnlineUrlLetters] = useState(0);
   const [addressLetters, setAddressLetters] = useState(0);
   const [areaLetters, setAreaLetters] = useState(0);
+  const [inclusionPoints, setInclusionPoints] = useState(['']);
+  const [exclusionPoints, setExclusionPoints] = useState(['']);
+  const [termsPoints, setTermsPoints] = useState(['']);
+  const [redemptionPoints, setRedemptionPoints] = useState(['']);
 
   const { prev: prevStepPath, next: nextStepPath } = getPrevNextStepPaths(category, 'techInfo');
   const prevPath = prevStepPath || 'hotelsproductinfo';
@@ -597,6 +698,16 @@ export default function VoucherTechInfo({ category }) {
       },
     };
   };
+
+  const syncPointsField = useCallback(
+    (setPoints, formName, setLetterCount) => (nextPoints) => {
+      setPoints(nextPoints);
+      const text = pointsToText(nextPoints);
+      setValue(formName, text, { shouldValidate: true, shouldDirty: true });
+      setLetterCount(countLetters(text));
+    },
+    [setValue]
+  );
 
   const voucherDeliveryType = watch('voucherDeliveryType');
   const voucherJourneyType = watch('voucherJourneyType');
@@ -701,13 +812,28 @@ export default function VoucherTechInfo({ category }) {
         ? getVoucherJourneyType(productData.VoucherType)
         : getVoucherJourneyTypeFromStorage()
     );
-    setValue('inclusions', productData.Inclusions ?? '');
-    setInclusionsLetters(countLetters(productData.Inclusions));
-    setValue('exclusions', productData.Exclusions ?? '');
-    setExclusionsLetters(countLetters(productData.Exclusions));
-    setValue('termsAndConditions', productData.TermConditions ?? productData.TermsAndConditions ?? '');
-    setTermsLetters(countLetters(productData.TermConditions ?? productData.TermsAndConditions));
-    const rs = redemptionStepsToString(productData.RedemptionSteps);
+    const inclusionsPts = textToPoints(productData.Inclusions ?? '');
+    const exclusionsPts = textToPoints(productData.Exclusions ?? '');
+    const termsPts = textToPoints(
+      productData.TermConditions ?? productData.TermsAndConditions ?? ''
+    );
+    const redemptionPts = textToPoints(
+      redemptionStepsToString(productData.RedemptionSteps)
+    );
+    const inclusionsText = pointsToText(inclusionsPts);
+    const exclusionsText = pointsToText(exclusionsPts);
+    const termsText = pointsToText(termsPts);
+    const rs = pointsToText(redemptionPts);
+    setInclusionPoints(inclusionsPts);
+    setExclusionPoints(exclusionsPts);
+    setTermsPoints(termsPts);
+    setRedemptionPoints(redemptionPts);
+    setValue('inclusions', inclusionsText);
+    setInclusionsLetters(countLetters(inclusionsText));
+    setValue('exclusions', exclusionsText);
+    setExclusionsLetters(countLetters(exclusionsText));
+    setValue('termsAndConditions', termsText);
+    setTermsLetters(countLetters(termsText));
     setValue('redemptionSteps', rs);
     setRedemptionStepsLetters(countLetters(rs));
     const link = (productData.Link ?? productData.OnlineRedemptionURL ?? '').trim();
@@ -1526,89 +1652,65 @@ export default function VoucherTechInfo({ category }) {
                   </div>
                 </div> */}
 
-                {/* Inclusions */}
-                <div className="space-y-2">
-                  <Label htmlFor="inclusions">
-                    Inclusions <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="inclusions"
-                    placeholder="Inclusions"
-                    rows={4}
-                    maxLength={500}
-                    {...registerWithLetterCount('inclusions', setInclusionsLetters)}
-                    className={errors.inclusions ? 'border-red-500' : ''}
-                  />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.inclusions && (
-                      <p className="text-sm text-red-500">{errors.inclusions.message}</p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">{inclusionsLetters} / 500</p>
-                  </div>
-                </div>
+                <PointsField
+                  id="inclusions"
+                  label="Inclusions"
+                  points={inclusionPoints}
+                  onChange={syncPointsField(
+                    setInclusionPoints,
+                    'inclusions',
+                    setInclusionsLetters
+                  )}
+                  error={errors.inclusions?.message}
+                  maxLength={500}
+                  letterCount={inclusionsLetters}
+                  placeholder="Inclusion"
+                />
 
-                {/* Exclusions */}
-                <div className="space-y-2">
-                  <Label htmlFor="exclusions">
-                    Exclusions <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="exclusions"
-                    placeholder="Exclusions"
-                    rows={4}
-                    maxLength={500}
-                    {...registerWithLetterCount('exclusions', setExclusionsLetters)}
-                    className={errors.exclusions ? 'border-red-500' : ''}
-                  />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.exclusions && (
-                      <p className="text-sm text-red-500">{errors.exclusions.message}</p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">{exclusionsLetters} / 500</p>
-                  </div>
-                </div>
+                <PointsField
+                  id="exclusions"
+                  label="Exclusions"
+                  points={exclusionPoints}
+                  onChange={syncPointsField(
+                    setExclusionPoints,
+                    'exclusions',
+                    setExclusionsLetters
+                  )}
+                  error={errors.exclusions?.message}
+                  maxLength={500}
+                  letterCount={exclusionsLetters}
+                  placeholder="Exclusion"
+                />
 
-                {/* Terms & Conditions – bxi TermConditions */}
-                <div className="space-y-2">
-                  <Label htmlFor="termsAndConditions">
-                    Terms & Conditions <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="termsAndConditions"
-                    placeholder="Terms & Conditions"
-                    rows={4}
-                    maxLength={8000}
-                    {...registerWithLetterCount('termsAndConditions', setTermsLetters)}
-                    className={errors.termsAndConditions ? 'border-red-500' : ''}
-                  />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.termsAndConditions && (
-                      <p className="text-sm text-red-500">{errors.termsAndConditions.message}</p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">{termsLetters} / 8000</p>
-                  </div>
-                </div>
+                <PointsField
+                  id="termsAndConditions"
+                  label="Terms & Conditions"
+                  points={termsPoints}
+                  onChange={syncPointsField(
+                    setTermsPoints,
+                    'termsAndConditions',
+                    setTermsLetters
+                  )}
+                  error={errors.termsAndConditions?.message}
+                  maxLength={8000}
+                  letterCount={termsLetters}
+                  placeholder="Term / condition"
+                />
 
-                {/* Redemption Steps */}
-                <div className="space-y-2">
-                  <Label htmlFor="redemptionSteps">
-                    Redemption Steps <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="redemptionSteps"
-                    placeholder="Redemption Steps"
-                    rows={4}
-                    maxLength={500}
-                    {...registerWithLetterCount('redemptionSteps', setRedemptionStepsLetters)}
-                    className={errors.redemptionSteps ? 'border-red-500' : ''}
-                  />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.redemptionSteps && (
-                      <p className="text-sm text-red-500">{errors.redemptionSteps.message}</p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">{redemptionStepsLetters} / 500</p>
-                  </div>
-                </div>
+                <PointsField
+                  id="redemptionSteps"
+                  label="Redemption Steps"
+                  points={redemptionPoints}
+                  onChange={syncPointsField(
+                    setRedemptionPoints,
+                    'redemptionSteps',
+                    setRedemptionStepsLetters
+                  )}
+                  error={errors.redemptionSteps?.message}
+                  maxLength={500}
+                  letterCount={redemptionStepsLetters}
+                  placeholder="Step"
+                />
 
                 {voucherDeliveryType === VOUCHER_DELIVERY_TYPE.DIGITAL && (
                   <div className="space-y-2">
