@@ -95,6 +95,62 @@ function waitForImages(element) {
   }));
 }
 
+function resizeImageToVoucherFrame(file) {
+  const targetWidth = 960;
+  const targetHeight = 640;
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        reject(new Error('Image resizing is unavailable.'));
+        return;
+      }
+
+      // Match object-fit: cover so every uploaded image fills the voucher frame.
+      const scale = Math.max(targetWidth / image.naturalWidth, targetHeight / image.naturalHeight);
+      const sourceWidth = targetWidth / scale;
+      const sourceHeight = targetHeight / scale;
+      const sourceX = (image.naturalWidth - sourceWidth) / 2;
+      const sourceY = (image.naturalHeight - sourceHeight) / 2;
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        0,
+        0,
+        targetWidth,
+        targetHeight,
+      );
+
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('Image could not be resized.'));
+          return;
+        }
+        const resizedFile = new File([blob], file.name, {
+          type: file.type,
+          lastModified: file.lastModified,
+        });
+        resolve({ file: resizedFile, preview: canvas.toDataURL(file.type) });
+      }, file.type, 0.92);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Image could not be loaded.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
 async function uploadVoucherImages(frontData, additionalImages = []) {
   const uploads = [];
   // Front
@@ -193,7 +249,7 @@ const VoucherCard = ({ category: flowCategory }) => {
     useState('Days');
   const [hasStartedTyping, setHasStartedTyping] = useState(false);
 
-  const handleAdditionalImageSelection = fileList => {
+  const handleAdditionalImageSelection = async fileList => {
     const remainingSlots = Math.max(0, 2 - additionalProductImagesRef.current.length);
     if (!remainingSlots) {
       toast.error('The voucher gallery is limited to 3 images total, including the voucher cover.');
@@ -217,20 +273,19 @@ const VoucherCard = ({ category: flowCategory }) => {
     }
     const filesToRead = validFiles.slice(0, remainingSlots);
     setIsReadingAdditionalImages(true);
-    const previews = filesToRead.map(file => new Promise(resolve => {
-      const reader = new FileReader();
-      reader.onload = () => resolve({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        file,
-        preview: reader.result,
-      });
-      reader.onerror = () => {
-        toast.error(`${file.name}: image could not be loaded.`);
-        resolve(null);
-      };
-      reader.readAsDataURL(file);
-    }));
-    Promise.all(previews).then(images => {
+    try {
+      const images = await Promise.all(filesToRead.map(file => new Promise(resolve => {
+        resizeImageToVoucherFrame(file).then(resizedImage => {
+          resolve({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            file: resizedImage.file,
+            preview: resizedImage.preview,
+          });
+        }).catch(() => {
+          toast.error(`${file.name}: image could not be loaded.`);
+          resolve(null);
+        });
+      })));
       const acceptedImages = images.filter(Boolean);
       if (acceptedImages.length) {
         setAdditionalProductImages(previous => {
@@ -239,9 +294,9 @@ const VoucherCard = ({ category: flowCategory }) => {
           return next;
         });
       }
-    }).finally(() => {
+    } finally {
       setIsReadingAdditionalImages(false);
-    });
+    }
   };
 
   const removeAdditionalImage = imageId => {
