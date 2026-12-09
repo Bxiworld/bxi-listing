@@ -472,7 +472,7 @@ export default function MediaMultiplexTechInfo() {
   };
 
   useEffect(() => {
-    FetchProduct();
+    void FetchProduct();
   }, []);
 
   const handleItemAdd = e => {
@@ -665,18 +665,6 @@ export default function MediaMultiplexTechInfo() {
     }
 
     if (
-      !data.mediaVariation.repetition &&
-      !FetchedproductData?.ProductSubCategory === '643cda0c53068696706e3951'
-    ) {
-      setError('mediaVariation.repetition', {
-        type: 'custom',
-        message: 'Please select a repetition',
-      });
-      toast.error('Please select a repetition');
-      return;
-    }
-
-    if (
       Number(data?.mediaVariation?.minOrderQuantityunit) >
       Number(data?.mediaVariation?.maxOrderQuantityunit)
     ) {
@@ -720,7 +708,7 @@ export default function MediaMultiplexTechInfo() {
             toast.success('Product updated successfully');
             const id = ProductId;
             setTimeout(() => {
-              navigate(`/mediaonline/multiplexgolive/${id}`);
+              void navigate(`/mediaonline/multiplexgolive/${id}`);
             }, 3000);
           } else {
             toast.error('Product not updated');
@@ -733,7 +721,7 @@ export default function MediaMultiplexTechInfo() {
   });
 
   useEffect(() => {
-    fetchMediaOnlineFeatures();
+    void fetchMediaOnlineFeatures();
   }, []);
 
   const CancelJourney = () => {
@@ -741,7 +729,7 @@ export default function MediaMultiplexTechInfo() {
       'Are you sure you want to cancel the product?'
     );
     if (WindowConfirmation) {
-      navigate('/sellerhub');
+      void navigate('/sellerhub');
     }
   };
 
@@ -787,6 +775,7 @@ export default function MediaMultiplexTechInfo() {
                         height: 'auto',
                         minHeight: '100px',
                         position: 'relative',
+
                         display: 'flex',
                         flexWrap: 'wrap',
                         gap: '20px',
@@ -902,7 +891,7 @@ export default function MediaMultiplexTechInfo() {
                       >
                         <Box
                           className="rounded-xl border border-[#E5E8EB] bg-[#fff] sm:w-[49%] w-full"
-                          sx={{ width: { xs: '100%', sm: '49%' } }}
+                          sx={{ width: { xs: '100%', sm: '49%' }, minWidth: 0 }}
                         >
                           <Box
                             sx={{
@@ -924,10 +913,12 @@ export default function MediaMultiplexTechInfo() {
                             sx={{
                               display: 'flex',
                               flexDirection: 'row',
+                              flexWrap: 'wrap',
                               gap: '10px',
                               mt: 1,
                               justifyContent: 'space-between',
                               p: 1,
+                              minWidth: 0,
                             }}
                           >
                             <Box
@@ -937,7 +928,9 @@ export default function MediaMultiplexTechInfo() {
                                 gap: '10px',
                                 mt: 1,
                                 width: '100%',
-                                maxWidth: "240px"
+                                maxWidth: '240px',
+                                minWidth: 0,
+                                flex: '1 1 205px',
                               }}
                             >
                               <Typography
@@ -949,7 +942,6 @@ export default function MediaMultiplexTechInfo() {
                               <Box sx={{ display: 'flex', gap: '10px' }}>
                                 <Box
                                   sx={{
-                                    display: 'flex',
                                     gap: '10px',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -1030,7 +1022,9 @@ export default function MediaMultiplexTechInfo() {
                                 gap: '10px',
                                 mt: 1,
                                 width: '100%',
-                                maxWidth: "240px"
+                                maxWidth: '240px',
+                                minWidth: 0,
+                                flex: '1 1 205px',
                               }}
                             >
                               <Typography
@@ -1129,7 +1123,7 @@ export default function MediaMultiplexTechInfo() {
 
                         <Box
                           className="rounded-xl border border-[#E5E8EB] bg-[#FFFFFF] sm:w-[49%] w-full"
-                          sx={{ width: { xs: '100%', sm: '49%' } }}
+                          sx={{ width: { xs: '100%', sm: '49%' }, minWidth: 0 }}
                         >
                           <Box
                             sx={{
@@ -1150,10 +1144,12 @@ export default function MediaMultiplexTechInfo() {
                             sx={{
                               display: 'flex',
                               flexDirection: 'row',
+                              flexWrap: 'wrap',
                               gap: '10px',
                               mt: 1,
                               justifyContent: 'space-between',
                               p: 1,
+                              minWidth: 0,
                             }}
                           >
                             <Box
@@ -1163,7 +1159,9 @@ export default function MediaMultiplexTechInfo() {
                                 gap: '10px',
                                 mt: 1,
                                 width: '100%',
-                                maxWidth: "240px"
+                                maxWidth: '240px',
+                                minWidth: 0,
+                                flex: '1 1 205px',
                               }}
                             >
                               <Typography
@@ -1175,7 +1173,6 @@ export default function MediaMultiplexTechInfo() {
                               <Box sx={{ display: 'flex', gap: '10px' }}>
                                 <Box
                                   sx={{
-                                    display: 'flex',
                                     gap: '10px',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -1247,7 +1244,9 @@ export default function MediaMultiplexTechInfo() {
                                 gap: '10px',
                                 mt: 1,
                                 width: '100%',
-                                maxWidth: "240px"
+                                maxWidth: '240px',
+                                minWidth: 0,
+                                flex: '1 1 205px',
                               }}
                             >
                               <Typography
@@ -1955,7 +1954,6 @@ export default function MediaMultiplexTechInfo() {
                           InputProps={{
                             disableUnderline: true,
                             style: {
-                              color: 'rgba(107, 122, 153)',
                               fontSize: '14px',
                               marginTop: '5px',
                               marginLeft: '1%',

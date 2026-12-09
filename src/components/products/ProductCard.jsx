@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Pencil, Trash2, RotateCcw, Package, Archive } from 'lucide-react';
+import { Eye, Pencil, Trash2, RotateCcw, Archive } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { cn } from '../../lib/utils';
@@ -31,7 +31,7 @@ const statusConfig = {
   'Delist': { label: 'Delisted', className: 'delist', color: 'bg-gray-100 text-gray-600' },
 };
 
-const defaultImage = 'https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/brandWorldLogoWithBG.png' || 'https://images.unsplash.com/photo-1612538498488-226257115cc4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBtaW5pbWFsaXN0JTIwcHJvZHVjdCUyMHBhY2thZ2luZyUyMHdoaXRlJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3NzA3OTI2MDh8MA&ixlib=rb-4.1.0&q=85';
+const defaultImage = 'https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/brandWorldLogoWithBG.png';
 
 const isLiveListingStatus = (uploadStatus) => {
   const status = String(uploadStatus || '').trim();
@@ -43,6 +43,7 @@ const isDelistedListingStatus = (uploadStatus) =>
 
 export const ProductCard = ({
   product,
+  companyAvatar,
   companyType = 'Others',
   onDelete,
   onRelist,
@@ -65,8 +66,11 @@ export const ProductCard = ({
     reviewReason,
   } = product || {};
 
-  // Get image URL
-  const imageUrl = ProductImages?.[0]?.url || VoucherImages?.[0]?.url || defaultImage;
+  const voucherRow = isVoucherListing(product);
+  // Prefer voucher artwork on voucher rows when both image fields are present.
+  const imageUrl = voucherRow
+    ? VoucherImages?.[0]?.url || ProductImages?.[0]?.url || defaultImage
+    : ProductImages?.[0]?.url || VoucherImages?.[0]?.url || defaultImage;
 
   // Get price
   const price = ProductsVariantions?.[0]?.DiscountedPrice || ProductsVariantions?.[0]?.PricePerUnit;
@@ -74,7 +78,6 @@ export const ProductCard = ({
   // Get status config
   const status = statusConfig[ProductUploadStatus] || statusConfig['Draft'];
 
-  const voucherRow = isVoucherListing(product);
   const categoryLabel = voucherRow
     ? getVoucherVertical(product)
     : getProductCategoryName(product) || getProductType(product);
@@ -87,7 +90,7 @@ export const ProductCard = ({
       companyType,
       action: 'view',
     });
-    navigate(path);
+    void navigate(path);
   };
 
   // Handle Edit
@@ -98,7 +101,7 @@ export const ProductCard = ({
       action: 'edit',
       reviewReasonNavigation,
     });
-    navigate(path);
+    void navigate(path);
   };
 
   // Handle Delete
@@ -142,8 +145,15 @@ export const ProductCard = ({
             e.target.src = defaultImage;
           }}
         />
+        {voucherRow && companyAvatar && (
+          <img
+            src={companyAvatar}
+            alt="Company logo"
+            className="absolute left-[5%] top-[6.5%] z-10 aspect-square w-[9%] rounded-full bg-white object-cover shadow-sm"
+          />
+        )}
         {voucherRow && (
-          <div className="absolute top-3 left-3">
+          <div className="absolute right-3 top-3">
             <Badge className="bg-[#C64091] text-white text-xs">
               Voucher
             </Badge>

@@ -40,6 +40,7 @@ const TemplateCustomOptions = ({
   updateGradientColors,
 }) => {
   const [files, setFiles] = useState([]);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [cardBgColor, setCardBgColor] = useState(null);
   const [activeColor, setActiveColor] = useState(null);
   const [activeAction, setActiveAction] = useState('');
@@ -56,21 +57,25 @@ const TemplateCustomOptions = ({
 
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
-    const chosen = e.target.files;
+  const handleImageFiles = (chosen) => {
     if (!chosen?.length) return;
     const file = chosen[0];
     const type = file.type?.toLowerCase() || '';
     if (!type.startsWith('image/') || !['image/jpg', 'image/jpeg', 'image/png'].includes(type)) {
       GlobalToast('Only image files are accepted (jpg, jpeg, png).', 'error');
-      e.target.value = '';
       return;
     }
-    setFiles([
-      Object.assign(file, {
-        preview: URL.createObjectURL(file),
-      }),
-    ]);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setFiles([Object.assign(file, { preview: reader.result })]);
+    };
+    reader.onerror = () => {
+      GlobalToast('The selected image could not be loaded. Please choose another image.', 'error');
+    };
+    reader.readAsDataURL(file);
+  };
+  const handleFileChange = e => {
+    handleImageFiles(e.target.files);
     e.target.value = '';
   };
   const colors = [
@@ -209,6 +214,19 @@ const TemplateCustomOptions = ({
         tabIndex={0}
         onClick={() => fileInputRef.current?.click()}
         onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+        onDragOver={e => {
+          e.preventDefault();
+          setIsDraggingImage(true);
+        }}
+        onDragLeave={e => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setIsDraggingImage(false);
+        }}
+        onDrop={e => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDraggingImage(false);
+          handleImageFiles(e.dataTransfer?.files);
+        }}
         sx={{ marginTop: '10px', cursor: 'pointer' }}
       >
         <input
@@ -217,7 +235,6 @@ const TemplateCustomOptions = ({
           accept=".jpg,.jpeg,.png,image/jpg,image/jpeg,image/png"
           onChange={handleFileChange}
           style={{ display: 'none' }}
-          aria-hidden
         />
         <Typography
           sx={{
@@ -238,7 +255,8 @@ const TemplateCustomOptions = ({
             marginTop: '1rem',
             textAlign: 'center',
             '&:hover': { cursor: 'pointer' },
-            borderColor: '#2d8ae0',
+            borderColor: isDraggingImage ? '#315794' : '#2d8ae0',
+            backgroundColor: isDraggingImage ? '#eaf0ff' : 'transparent',
           }}
         >
           <Box component="img" src={UploadtoCloud} sx={{}} />
@@ -255,8 +273,7 @@ const TemplateCustomOptions = ({
               },
             }}
           >
-            Drag & drop to upload or browse to choose a file
-            <span style={{ color: 'red' }}> *</span>
+            Drag & drop to upload or browse to choose a file<span style={{ color: 'red' }}>&nbsp;*</span>
           </Typography>
           <Typography
             sx={{
@@ -393,6 +410,7 @@ const TemplateCustomOptions = ({
             <Box
               key={idx}
               onClick={() => {
+                setCardBgColor(null);
                 setGradientStart(preset.start);
                 setGradientEnd(preset.end);
               }}
@@ -435,7 +453,10 @@ const TemplateCustomOptions = ({
             <input
               type="color"
               value={gradientStart}
-              onChange={(e) => setGradientStart(e.target.value)}
+              onChange={(e) => {
+                setCardBgColor(null);
+                setGradientStart(e.target.value);
+              }}
               style={{
                 width: '100%',
                 height: '40px',
@@ -459,7 +480,10 @@ const TemplateCustomOptions = ({
             <input
               type="color"
               value={gradientEnd}
-              onChange={(e) => setGradientEnd(e.target.value)}
+              onChange={(e) => {
+                setCardBgColor(null);
+                setGradientEnd(e.target.value);
+              }}
               style={{
                 width: '100%',
                 height: '40px',

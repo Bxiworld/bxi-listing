@@ -107,7 +107,7 @@ const CATEGORY_TO_SLUG = {
 
 function formatPrice(value) {
   if (value == null || value === "") return "N/A";
-  const num = typeof value === "number" ? value : parseFloat(value);
+  const num = typeof value === "number" ? value : Number.parseFloat(value);
   if (Number.isNaN(num)) return String(value);
   return num.toLocaleString("en-IN", {
     minimumFractionDigits: 2,
@@ -311,6 +311,45 @@ function formatMinMaxOrderQtySummary(minVal, maxVal) {
   const minPart = hasMin ? String(minVal).trim() : "—";
   const maxPart = hasMax ? String(maxVal).trim() : "—";
   return `${minPart} - ${maxPart}`;
+}
+
+/** Newline-separated voucher points from tech info → visible bullet list. */
+function renderVoucherPoints(text) {
+  const points = String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!points.length) return null;
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {points.map((point, index) => (
+        <Box
+          key={`${index}-${point.slice(0, 24)}`}
+          sx={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 1,
+          }}
+        >
+          <Box
+            component="span"
+            aria-hidden
+            sx={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              bgcolor: "text.secondary",
+              mt: "8px",
+              flexShrink: 0,
+            }}
+          />
+          <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+            {point}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
 }
 
 function getVoucherOfflineAddress(product) {
@@ -574,7 +613,7 @@ export default function ProductPreview() {
   const sizeChartFullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const navigate = useNavigate();
   const { id } = useParams();
-  const { isAdmin } = useAuthUser();
+  const { isAdmin, companyAvatar } = useAuthUser();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -668,7 +707,7 @@ export default function ProductPreview() {
       }
     };
 
-    hydrateStoreLocations();
+    void hydrateStoreLocations();
 
     return () => {
       cancelled = true;
@@ -683,15 +722,15 @@ export default function ProductPreview() {
           .toLowerCase()
           .includes("hoard"))
     ) {
-      navigate(`/mediaonline/go-live/${id}?from=hoarding`);
+      void navigate(`/mediaonline/go-live/${id}?from=hoarding`);
       return;
     }
     const cat = product?.ProductCategoryName;
     const slug = CATEGORY_TO_SLUG[cat];
     if (slug) {
-      navigate(`/${slug}/go-live/${id}`);
+      void navigate(`/${slug}/go-live/${id}`);
     } else {
-      navigate("/sellerhub");
+      void navigate("/sellerhub");
     }
   };
 
@@ -961,25 +1000,56 @@ export default function ProductPreview() {
                     elevation={0}
                     sx={{ width: "100%", maxWidth: 450, position: "relative" }}
                   >
-                    <Box
-                      sx={{
-                        aspectRatio: "1",
-                        borderRadius: 2,
-                        backgroundSize:
-                          product?.ListingType === "Product"
-                            ? "cover"
-                            : "contain",
-                        backgroundPosition:
-                          product?.ListingType === "Product"
-                            ? "center"
-                            : "center",
-                        backgroundRepeat:
-                          product?.ListingType === "Product"
-                            ? "no-repeat"
-                            : "no-repeat",
-                        backgroundImage: `url(${images?.[carouselIndex]?.url || defaultImage})`,
-                      }}
-                    />
+                    {isVoucherListing ? (
+                      <Box sx={{ position: "relative", aspectRatio: "1" }}>
+                        <Box
+                          sx={{
+                            position: "absolute",
+                            left: 0,
+                            right: 0,
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            aspectRatio: "3 / 2",
+                            overflow: "hidden",
+                            borderRadius: 2,
+                            backgroundImage: `url(${images?.[carouselIndex]?.url || defaultImage})`,
+                            backgroundSize: "contain",
+                            backgroundPosition: "center",
+                            backgroundRepeat: "no-repeat",
+                          }}
+                        >
+                          {carouselIndex === 0 && companyAvatar && (
+                            <Box
+                              component="img"
+                              src={companyAvatar}
+                              alt="Company logo"
+                              sx={{
+                                position: "absolute",
+                                left: "5%",
+                                top: "6.5%",
+                                width: "8.5%",
+                                aspectRatio: "1",
+                                borderRadius: "50%",
+                                objectFit: "cover",
+                                bgcolor: "#fff",
+                                boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
+                              }}
+                            />
+                          )}
+                        </Box>
+                      </Box>
+                    ) : (
+                      <Box
+                        sx={{
+                          aspectRatio: "1",
+                          borderRadius: 2,
+                          backgroundSize: product?.ListingType === "Product" ? "cover" : "contain",
+                          backgroundPosition: "center",
+                          backgroundRepeat: "no-repeat",
+                          backgroundImage: `url(${images?.[carouselIndex]?.url || defaultImage})`,
+                        }}
+                      />
+                    )}
                     {images?.length > 1 && (
                       <>
                         <IconButton
@@ -1899,13 +1969,7 @@ export default function ProductPreview() {
                                 >
                                   Inclusions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {inclusions}
-                                </Typography>
+                                {renderVoucherPoints(inclusions)}
                               </Box>
                             )}
                             {exclusions && (
@@ -1918,13 +1982,7 @@ export default function ProductPreview() {
                                 >
                                   Exclusions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {exclusions}
-                                </Typography>
+                                {renderVoucherPoints(exclusions)}
                               </Box>
                             )}
                             {termsAndConditions && (
@@ -1937,13 +1995,7 @@ export default function ProductPreview() {
                                 >
                                   Terms and Conditions
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {termsAndConditions}
-                                </Typography>
+                                {renderVoucherPoints(termsAndConditions)}
                               </Box>
                             )}
                           </Stack>
@@ -1962,13 +2014,7 @@ export default function ProductPreview() {
                                 >
                                   Redemption Steps
                                 </Typography>
-                                <Typography
-                                  variant="body1"
-                                  color="text.secondary"
-                                  sx={{ whiteSpace: "pre-wrap" }}
-                                >
-                                  {redemptionSteps}
-                                </Typography>
+                                {renderVoucherPoints(redemptionSteps)}
                               </Box>
                             )}
                             {redemptionType && (
@@ -2232,7 +2278,6 @@ export default function ProductPreview() {
                   const timelineUnit = pick(
                     mv.Timeline,
                     v0.Timeline,
-                    product?.timeline,
                   );
                   const isDigitalAdsPreview =
                     String(product?.mediaJourney || "").toLowerCase() ===

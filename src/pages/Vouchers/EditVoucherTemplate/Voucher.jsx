@@ -37,6 +37,7 @@ import TemplateCustomOptions from './TemplateCustomOptions';
 import EditVoucherForm from './EditVoucherForm';
 import EditIcon from '@mui/icons-material/Edit';
 import * as htmlToImage from 'html-to-image';
+import { useAuthUser } from '../../../hooks/useAuthUser';
 
 function dataUrlToBlob(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return null;
@@ -63,7 +64,94 @@ function asFileFromData(data, fileName) {
   return new File([blob], fileName, { type: blob.type || 'image/png' });
 }
 
-async function uploadVoucherImages(frontData, backData) {
+function getImageExportErrorMessage(error) {
+  if (typeof error === 'string' && error.trim()) return error;
+  if (error?.message) return error.message;
+  if (error?.target?.src || error?.currentTarget?.src) {
+    return `An image could not be embedded in the voucher (${error.target?.src || error.currentTarget?.src}).`;
+  }
+  if (error?.isTrusted) {
+    return 'A voucher image could not be embedded. Check that the uploaded image and company logo have finished loading, then try again.';
+  }
+  if (error != null) {
+    try {
+      const details = JSON.stringify(error);
+      if (details && details !== '{}') return details;
+    } catch {
+      return String(error);
+    }
+  }
+  return 'The voucher preview could not be converted to an image.';
+}
+
+function waitForImages(element) {
+  const images = Array.from(element?.querySelectorAll('img') || []);
+  return Promise.all(images.map(image => {
+    if (image.complete) return Promise.resolve();
+    return new Promise(resolve => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', resolve, { once: true });
+    });
+  }));
+}
+
+function resizeImageToVoucherFrame(file) {
+  const targetWidth = 960;
+  const targetHeight = 640;
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        reject(new Error('Image resizing is unavailable.'));
+        return;
+      }
+
+      // Match object-fit: cover so every uploaded image fills the voucher frame.
+      const scale = Math.max(targetWidth / image.naturalWidth, targetHeight / image.naturalHeight);
+      const sourceWidth = targetWidth / scale;
+      const sourceHeight = targetHeight / scale;
+      const sourceX = (image.naturalWidth - sourceWidth) / 2;
+      const sourceY = (image.naturalHeight - sourceHeight) / 2;
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        0,
+        0,
+        targetWidth,
+        targetHeight,
+      );
+
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('Image could not be resized.'));
+          return;
+        }
+        const resizedFile = new File([blob], file.name, {
+          type: file.type,
+          lastModified: file.lastModified,
+        });
+        resolve({ file: resizedFile, preview: canvas.toDataURL(file.type) });
+      }, file.type, 0.92);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Image could not be loaded.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
+async function uploadVoucherImages(frontData, additionalImages = []) {
   const uploads = [];
   // Front
   const frontFile = asFileFromData(frontData, 'front.png');
@@ -79,25 +167,21 @@ async function uploadVoucherImages(frontData, backData) {
     uploads.push({ id: 'front', url: resFront.data.file, typeOfFile: 'image' });
   }
 
-  // Back
-  const backFile = asFileFromData(backData, 'back.png');
-  if (!backFile) throw new Error('Back image not prepared');
-
-  {
-    const rightForm = new FormData();
-    rightForm.append('file', backFile, 'back.png');
-
-    // Use full URL to bypass proxy issues
-    const resBack = await api.post('file/upload', rightForm);
-
-    if (!resBack?.data?.file) throw new Error('Back upload failed');
-    uploads.push({ id: 'back', url: resBack.data.file, typeOfFile: 'image' });
+  // Extra product images follow the voucher cover in the gallery.
+  for (const image of additionalImages) {
+    const form = new FormData();
+    form.append('file', image.file, image.file.name);
+    const response = await api.post('file/upload', form);
+    if (!response?.data?.file) throw new Error(`Upload failed for ${image.file.name}`);
+    uploads.push({ id: `extra-${image.id}`, url: response.data.file, typeOfFile: 'image' });
   }
+
   return uploads;
 }
 
 const VoucherCard = ({ category: flowCategory }) => {
   useScrollToTopOnPathname();
+  const { company, companyAvatar } = useAuthUser();
   let id;
   id = useParams().id;
   const navigate = useNavigate();
@@ -144,6 +228,9 @@ const VoucherCard = ({ category: flowCategory }) => {
   const [dataUrlFront, setDataUrlFront] = useState('');
   const [dataUrlBack, setDataUrlBack] = useState('');
   const [files, setFiles] = useState([]);
+  const [additionalProductImages, setAdditionalProductImages] = useState([]);
+  const additionalProductImagesRef = useRef([]);
+  const [isReadingAdditionalImages, setIsReadingAdditionalImages] = useState(false);
   const [cardBgColor, setCardBgColor] = useState('');
   const [category, setCategory] = useState('');
   const [value, setValue] = useState('Template1');
@@ -161,6 +248,64 @@ const VoucherCard = ({ category: flowCategory }) => {
   const [ListThisProductForUnitOfTime, setListThisProductForUnitOfTime] =
     useState('Days');
   const [hasStartedTyping, setHasStartedTyping] = useState(false);
+
+  const handleAdditionalImageSelection = async fileList => {
+    const remainingSlots = Math.max(0, 2 - additionalProductImagesRef.current.length);
+    if (!remainingSlots) {
+      toast.error('The voucher gallery is limited to 3 images total, including the voucher cover.');
+      return;
+    }
+    const selectedFiles = Array.from(fileList || []);
+    const validFiles = selectedFiles.filter(file => {
+      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+        toast.error(`${file.name}: choose a JPEG or PNG image.`);
+        return false;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error(`${file.name}: image must be 2 MB or smaller.`);
+        return false;
+      }
+      return true;
+    });
+    if (!validFiles.length) return;
+    if (validFiles.length > remainingSlots) {
+      toast.error('The gallery allows up to 3 images total, including the voucher cover. Only the remaining product image slot will be added.');
+    }
+    const filesToRead = validFiles.slice(0, remainingSlots);
+    setIsReadingAdditionalImages(true);
+    try {
+      const images = await Promise.all(filesToRead.map(file => new Promise(resolve => {
+        resizeImageToVoucherFrame(file).then(resizedImage => {
+          resolve({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            file: resizedImage.file,
+            preview: resizedImage.preview,
+          });
+        }).catch(() => {
+          toast.error(`${file.name}: image could not be loaded.`);
+          resolve(null);
+        });
+      })));
+      const acceptedImages = images.filter(Boolean);
+      if (acceptedImages.length) {
+        setAdditionalProductImages(previous => {
+          const next = [...previous, ...acceptedImages].slice(0, 2);
+          additionalProductImagesRef.current = next;
+          return next;
+        });
+      }
+    } finally {
+      setIsReadingAdditionalImages(false);
+    }
+  };
+
+  const removeAdditionalImage = imageId => {
+    setAdditionalProductImages(previous => {
+      const next = previous.filter(image => image.id !== imageId);
+      additionalProductImagesRef.current = next;
+      return next;
+    });
+  };
   // Left Card
 
   const MAX_VALIDITY_DAYS = 365;
@@ -172,7 +317,7 @@ const VoucherCard = ({ category: flowCategory }) => {
   const clampValidityValue = (raw, unit) => {
     const max = getValidityMax(unit);
     if (raw === '' || raw == null) return '';
-    const p = parseInt(String(raw), 10);
+    const p = Number.parseInt(String(raw), 10);
     if (!Number.isFinite(p)) return String(raw);
     if (p > max) return String(max);
     return String(raw);
@@ -190,14 +335,14 @@ const VoucherCard = ({ category: flowCategory }) => {
   };
 
   const validateInput = (value, unit = ListThisProductForUnitOfTime || 'Days') => {
-    const parsedValue = parseInt(value, 10);
+    const parsedValue = Number.parseInt(value, 10);
     if (!Number.isFinite(parsedValue) || parsedValue <= 0) return false;
     if (unit === 'Months') return parsedValue <= MAX_VALIDITY_MONTHS;
     return parsedValue <= MAX_VALIDITY_DAYS;
   };
 
   useEffect(() => {
-    GetProductByid();
+    void GetProductByid();
   }, []);
 
 
@@ -243,10 +388,14 @@ const VoucherCard = ({ category: flowCategory }) => {
         useCORS: true,
         allowTaint: false,
         foreignObjectRendering: false,
+        imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',
+        onImageErrorHandler: event => {
+          if (event?.currentTarget) event.currentTarget.style.display = 'none';
+        },
       };
 
-      htmlToImage
-        .toBlob(myRefFront.current, options)
+      waitForImages(myRefFront.current)
+        .then(() => htmlToImage.toBlob(myRefFront.current, options))
         .then(blob => {
           if (!blob || blob.size === 0) {
             toast.error(
@@ -259,7 +408,7 @@ const VoucherCard = ({ category: flowCategory }) => {
         })
         .catch(error => {
           toast.error(
-            'Failed to generate voucher front image: ' + error.message
+            'Failed to generate voucher front image: ' + getImageExportErrorMessage(error)
           );
           setShowSpinner(false);
         });
@@ -299,15 +448,19 @@ const VoucherCard = ({ category: flowCategory }) => {
         useCORS: true,
         allowTaint: false,
         foreignObjectRendering: false,
+        imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',
+        onImageErrorHandler: event => {
+          if (event?.currentTarget) event.currentTarget.style.display = 'none';
+        },
       };
 
-      htmlToImage
-        .toBlob(myRefFront.current, options)
+      waitForImages(myRefFront.current)
+        .then(() => htmlToImage.toBlob(myRefFront.current, options))
         .then(blob => {
           setDataUrlFront(blob);
         })
         .catch(error => {
-          toast.error('Failed to generate voucher front image');
+          toast.error('Failed to generate voucher front image: ' + getImageExportErrorMessage(error));
           setShowSpinner(false);
         });
     }, 500); // 500ms delay to ensure rendering is complete
@@ -355,7 +508,7 @@ const VoucherCard = ({ category: flowCategory }) => {
           setDataUrlBack(blob);
         })
         .catch(error => {
-          toast.error('Failed to generate voucher back image');
+          toast.error('Failed to generate voucher back image: ' + getImageExportErrorMessage(error));
           setShowSpinner(false);
         });
     }, 500); // 500ms delay to ensure rendering is complete
@@ -461,10 +614,9 @@ const VoucherCard = ({ category: flowCategory }) => {
   }
 
   useEffect(() => {
-    if (dataUrlFront && dataUrlBack && isSubmitted) {
+    if (dataUrlFront && isSubmitted) {
       setShowSpinner(true);
-      // Use the single, unified uploader to render and upload images
-      uploadVoucherImages(dataUrlFront, dataUrlBack)
+      uploadVoucherImages(dataUrlFront, additionalProductImagesRef.current)
         .then(uploaded => {
           // Create properly formatted VoucherImages array from uploaded data
           const voucherImages = uploaded.map(u => ({
@@ -489,9 +641,9 @@ const VoucherCard = ({ category: flowCategory }) => {
           if (response?.data._id) {
             toast.success('Voucher images uploaded successfully!');
             if (localStorage.getItem('digitalData') === 'Offer Specific') {
-              navigate(`/spacificvoucher/${response?.data._id}`);
+              void navigate(`/spacificvoucher/${response?.data._id}`);
             } else {
-              navigate(`/valueandgiftvoucher/${response?.data._id}`);
+              void navigate(`/valueandgiftvoucher/${response?.data._id}`);
             }
           } else {
             throw new Error('Product mutation failed - no ID returned');
@@ -505,7 +657,7 @@ const VoucherCard = ({ category: flowCategory }) => {
           setDataUrlBack('');
         });
     }
-  }, [dataUrlFront, dataUrlBack]);
+  }, [dataUrlFront, isSubmitted]);
   const styleTag = document.createElement('style');
   styleTag.innerHTML = styles2;
   document.head.appendChild(styleTag);
@@ -538,16 +690,15 @@ const VoucherCard = ({ category: flowCategory }) => {
       setShowSpinner(true);
       setDataUrlFront('');
       setIsSubmitted(false);
+      additionalProductImagesRef.current = additionalProductImages;
 
       if (value == 'Template1') {
         setIsSubmitted(true);
         downloadCardFront();
-        downloadCardBack();
       }
       if (value == 'Template3') {
         setIsSubmitted(true);
         downloadCardFront2();
-        downloadCardBack2();
       }
     }
   };
@@ -674,11 +825,17 @@ const VoucherCard = ({ category: flowCategory }) => {
                           category={category ? category : 0}
                           templateId='Template1'
                           productData={productData}
+                          companyLogo={companyAvatar}
+                          companyName={company?.CompanyName || company?.companyName}
                           textInverted={checked}
                           iconInverted={invertIconChecked}
                           myRefBack={myRefBack}
                           myRefFront={myRefFront}
                           gradientColors={gradientColors}
+                          showExtraImageUpload
+                          additionalImages={additionalProductImages}
+                          onChooseAdditionalImages={handleAdditionalImageSelection}
+                          onRemoveAdditionalImage={removeAdditionalImage}
                         />
                       </div>
                     </Box>
@@ -708,11 +865,15 @@ const VoucherCard = ({ category: flowCategory }) => {
                 </Stack>
                 <Box className={cls.fieldBox} sx={{ width: '550px', ml: '10px' }}>
                   <Box sx={{ display: 'block', marginBottom: 1 }}>
-                    <label className={cls.fieldLabel} style={{ fontSize: '16px', display: 'block' }}>
+                    <label
+                      htmlFor="list-voucher-days"
+                      className={cls.fieldLabel}
+                      style={{ fontSize: '16px', display: 'block' }}
+                    >
                       List voucher for no of days on platform
                       <span style={{ color: 'red' }}> *</span>
                     </label>
-                    <label
+                    <span
                       style={{
                         fontSize: '12px',
                         color: '#6B7A99',
@@ -723,7 +884,7 @@ const VoucherCard = ({ category: flowCategory }) => {
                       }}
                     >
                       Note: Activation of Voucher after you sell is when the expiry should start
-                    </label>
+                    </span>
                   </Box>
                   {productData?.validityOfVoucherValue && (
                     <Typography
@@ -750,6 +911,7 @@ const VoucherCard = ({ category: flowCategory }) => {
                     }}
                   >
                     <TextField
+                      id="list-voucher-days"
                       variant='standard'
                       type='number'
                       name='ListThisProductForAmount'
@@ -943,7 +1105,7 @@ const VoucherCard = ({ category: flowCategory }) => {
                             'Are you sure you want to cancel the product?'
                           );
                           if (confirmLeave) {
-                            navigate('/home/sellerhub');
+                            void navigate('/home/sellerhub');
                           }
                         }}
                         sx={{
@@ -968,6 +1130,7 @@ const VoucherCard = ({ category: flowCategory }) => {
                       </Button>
                       <Button
                         disabled={
+                          isReadingAdditionalImages ||
                           !value ||
                           !ListThisProductForAmount ||
                           !validateInput(
