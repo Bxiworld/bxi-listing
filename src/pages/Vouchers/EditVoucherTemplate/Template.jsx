@@ -39,7 +39,7 @@ function AdditionalProductImagesCard({ images = [], onChooseFiles, onRemoveImage
         + &nbsp;Click to upload or drag and drop images here
       </button>}
       {!limitReached && <input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple hidden onChange={event => { onChooseFiles(event.target.files); event.target.value = ''; }} />}
-      <Typography sx={{ fontSize: 11, color: '#64748b', mt: 1 }}>JPEG or PNG, up to 2 MB each. Optional.</Typography>
+      <Typography sx={{ fontSize: 11, color: '#64748b', mt: 1 }}>JPEG or PNG, up to 2 MB each. Images are automatically fitted to the voucher size.</Typography>
       <Typography role="status" sx={{ fontSize: 12, color: limitReached ? '#315794' : '#64748b', mt: 0.5 }}>
         {limitReached ? 'Maximum reached: 3 images total, including the voucher cover (up to 2 product images).' : `You can add up to ${maxImages - images.length} more product image${maxImages - images.length === 1 ? '' : 's'} (3 images total including the voucher cover).`}
       </Typography>
