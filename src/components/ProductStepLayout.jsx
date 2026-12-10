@@ -7,6 +7,7 @@ import React from "react";
 export const ProductStepLayout = ({ category, children }) => {
   const voucherCategories = [
     "electronicsVoucher",
+    "realestateVoucher",
     "fmcgVoucher",
     "mobilityVoucher",
     "officesupplyVoucher",

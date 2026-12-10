@@ -2386,6 +2386,7 @@ export const ProductInfo = ({ category }) => {
   // Date requirements per category
   const dateRequirements = {
     electronics: { manufacturing: "mandatory", expiry: "optional" },
+    realestate: { manufacturing: "mandatory", expiry: "optional" },
     fmcg: { manufacturing: "mandatory", expiry: "mandatory" },
     officesupply: { manufacturing: "optional", expiry: "optional" },
     mobility: { manufacturing: "optional", expiry: "optional" },
@@ -4311,6 +4312,7 @@ export const ProductInfo = ({ category }) => {
                 {hasManufacturingDates &&
                   [
                     "electronics",
+                    "realestate",
                     "fmcg",
                     "officesupply",
                     "mobility",

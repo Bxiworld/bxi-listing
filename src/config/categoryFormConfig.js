@@ -8,6 +8,7 @@
 export const SUBCATEGORY_ENDPOINTS = {
   textile: 'subcategory/getsubcategory',
   electronics: 'electronicsubcategory/electronicssubcategory',
+  realestate: 'electronicsubcategory/electronicssubcategory', // MVP: reuse Electronics taxonomy
   officesupply: 'officesupplyubcategory/officesubcategory',
   fmcg: 'fmcgsub/Get_fmcg_subcategory',
   mobility: 'mobilitysub/mobilitysubcategory',
@@ -18,6 +19,7 @@ export const SUBCATEGORY_ENDPOINTS = {
   mediaoffline: 'mediaofflinesub/Get_media_offline',
   hotelsVoucher: 'hotelsub/Get_hotel_subcategory',
   electronicsVoucher: 'electronicsubcategory/electronicssubcategory',
+  realestateVoucher: 'electronicsubcategory/electronicssubcategory',
   fmcgVoucher: 'fmcgsub/Get_fmcg_subcategory',
   mobilityVoucher: 'mobilitysub/mobilitysubcategory',
   officesupplyVoucher: 'officesupplyubcategory/officesubcategory',
@@ -32,6 +34,7 @@ export const SUBCATEGORY_ENDPOINTS = {
 export const PRODUCT_TYPE_BY_CATEGORY = {
   textile: 'Textile',
   electronics: 'Electronics',
+  realestate: 'Real Estate',
   officesupply: 'Office Supply',
   fmcg: 'FMCG',
   mobility: 'Mobility',
@@ -42,6 +45,7 @@ export const PRODUCT_TYPE_BY_CATEGORY = {
   mediaoffline: 'Media',
   hotelsVoucher: 'Hotel',
   electronicsVoucher: 'Electronics',
+  realestateVoucher: 'Real Estate',
   fmcgVoucher: 'FMCG',
   mobilityVoucher: 'Mobility',
   officesupplyVoucher: 'Office Supply',
@@ -57,6 +61,7 @@ export const PRODUCT_TYPE_BY_CATEGORY = {
 export const STEP_API_PATHS = {
   textile: { productInfo: 'texttileproductinfo', techInfo: 'technicalinfo', goLive: 'golive' },
   electronics: { productInfo: 'electronicsproductinfo', techInfo: 'electronicstechinfo', goLive: 'electronicsgolive' },
+  realestate: { productInfo: 'realestateproductinfo', techInfo: 'realestatetechinfo', goLive: 'realestategolive' },
   fmcg: { productInfo: 'fmcgproductinfo', techInfo: 'fmcgtechinfo', goLive: 'fmcggolive' },
   officesupply: { productInfo: 'officesupplyproductinfo', techInfo: 'officesupplytechinfo', goLive: 'officesupplygolive' },
   mobility: { productInfo: 'mobilityproductinfo', techInfo: 'mobilitytechinfo', goLive: 'mobilitygolive' },
@@ -72,6 +77,7 @@ export const STEP_API_PATHS = {
 export const FEATURE_ENDPOINTS = {
   textile: 'textilefeature/Get_textile_feature',
   electronics: 'electronicfeature/Get_electronics_feature',
+  realestate: 'electronicfeature/Get_electronics_feature',
   fmcg: 'fmcgproinfo/Get_fmcg_productinfo',
   officesupply: 'officesupfeature/Get_officesupply_feature',
   mobility: 'mobilityfeature/Get_mobility_feature',
@@ -81,6 +87,7 @@ export const FEATURE_ENDPOINTS = {
   mediaonline: 'mediaonlinesinfeature/Get_media_onlinesinglefea',
   mediaoffline: 'mediaonlinesinfeature/Get_media_onlinesinglefea',
   electronicsVoucher: 'electronicfeature/Get_electronics_feature',
+  realestateVoucher: 'electronicfeature/Get_electronics_feature',
   fmcgVoucher: 'fmcgproinfo/Get_fmcg_productinfo',
   mobilityVoucher: 'mobilityfeature/Get_mobility_feature',
   officesupplyVoucher: 'officesupfeature/Get_officesupply_feature',
@@ -106,6 +113,13 @@ export const GENERAL_INFO_CONFIG = {
     subcategoryDataPath: 'data',
   },
   electronics: {
+    hasGenderSelection: false,
+    hasSubtitle: true,
+    hasRadioButtons: false,
+    hasStarRating: false,
+    fields: ['subcategory', 'productname', 'productsubtitle', 'productdescription'],
+  },
+  realestate: {
     hasGenderSelection: false,
     hasSubtitle: true,
     hasRadioButtons: false,
@@ -193,6 +207,13 @@ export const GENERAL_INFO_CONFIG = {
     hasStarRating: false,
     fields: ['subcategory', 'productname', 'productsubtitle', 'productdescription'],
   },
+  realestateVoucher: {
+    hasGenderSelection: false,
+    hasSubtitle: true,
+    hasRadioButtons: false,
+    hasStarRating: false,
+    fields: ['subcategory', 'productname', 'productsubtitle', 'productdescription'],
+  },
   fmcgVoucher: {
     hasGenderSelection: false,
     hasSubtitle: true,
@@ -271,6 +292,12 @@ export const VALIDATION_SCHEMAS = {
       productsubtitle: { min: 10, max: 75, required: true },
       productdescription: { min: 20, max: 1000, required: true },
     },
+    realestate: {
+      subcategory: { min: 1, required: true },
+      productname: { min: 5, max: 50, required: true },
+      productsubtitle: { min: 10, max: 75, required: true },
+      productdescription: { min: 20, max: 1000, required: true },
+    },
     fmcg: {
       subcategory: { min: 1, required: true },
       productname: { min: 5, max: 50, required: true },
@@ -327,6 +354,12 @@ export const VALIDATION_SCHEMAS = {
       HotelStars: { required: true },
     },
     electronicsVoucher: {
+      subcategory: { min: 1, required: true },
+      productname: { min: 5, max: 50, required: true },
+      productsubtitle: { min: 10, max: 75, required: true },
+      productdescription: { min: 20, max: 1000, required: true },
+    },
+    realestateVoucher: {
       subcategory: { min: 1, required: true },
       productname: { min: 5, max: 50, required: true },
       productsubtitle: { min: 10, max: 75, required: true },
@@ -422,6 +455,13 @@ export const PRODUCT_INFO_CONFIG = {
     hasProductId: true,
     commonFields: ['price', 'discountedPrice', 'minOrderQty', 'maxOrderQty', 'gst', 'hsn'],
   },
+  realestate: {
+    sizeOptions: ['Weight', 'BatteryCapacity', 'PowerConsumption', 'StorageCapacity', 'Resolution', 'Amplification', 'Frequency', 'Length', 'Length x Height', 'Length x Height x Width', 'Custom Size'],
+    defaultSize: 'Weight',
+    hasColorPicker: true,
+    hasProductId: true,
+    commonFields: ['price', 'discountedPrice', 'minOrderQty', 'maxOrderQty', 'gst', 'hsn'],
+  },
   fmcg: {
     sizeOptions: ['Length', 'Length x Height', 'Length x Height x Width', 'Volume', 'Calorie Count', 'Shelf Life', 'Nutritional Information', 'Temprature', 'Custom Size'],
     defaultSize: 'Length',
@@ -496,6 +536,13 @@ export const PRODUCT_INFO_CONFIG = {
  */
 export const VOUCHER_PRODUCT_INFO_CONFIG = {
   electronicsVoucher: {
+    sizeOptions: ['Weight', 'BatteryCapacity', 'PowerConsumption', 'StorageCapacity', 'Resolution', 'Amplification', 'Frequency', 'Length', 'Length x Height', 'Length x Height x Width', 'Custom Size'],
+    extraVariantColumn: 'color',
+    hasGender: false,
+    hasAirportSelectors: false,
+    hasRedeemedValue: false,
+  },
+  realestateVoucher: {
     sizeOptions: ['Weight', 'BatteryCapacity', 'PowerConsumption', 'StorageCapacity', 'Resolution', 'Amplification', 'Frequency', 'Length', 'Length x Height', 'Length x Height x Width', 'Custom Size'],
     extraVariantColumn: 'color',
     hasGender: false,
@@ -593,6 +640,7 @@ export const QSR_HARDCODED_FEATURES = [
 export const TECH_INFO_CONFIG = {
   textile: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleTextileFeature' },
   electronics: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
+  realestate: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
   fmcg: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleFmcgFeature' },
   officesupply: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleOfficeSupplyFeature' },
   mobility: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleMobilityFeature' },
@@ -603,6 +651,7 @@ export const TECH_INFO_CONFIG = {
   mediaoffline: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'MediaonlineFeaturesingle' },
   hotelsVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleCategoryFeature' },
   electronicsVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
+  realestateVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
   fmcgVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'FmcgproductinfoType' },
   mobilityVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleMobilityFeature' },
   officesupplyVoucher: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'OfficesupplyFeature' },
@@ -619,6 +668,7 @@ export const TECH_INFO_CONFIG = {
  */
 export const DATE_REQUIREMENTS = {
   electronics: { manufacturing: 'mandatory', expiry: 'optional' },
+  realestate: { manufacturing: 'mandatory', expiry: 'optional' },
   fmcg: { manufacturing: 'mandatory', expiry: 'mandatory' },
   officesupply: { manufacturing: 'optional', expiry: 'optional' },
   mobility: { manufacturing: 'optional', expiry: 'optional' },

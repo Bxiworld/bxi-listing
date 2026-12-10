@@ -2,10 +2,11 @@
  * All 12 product/media categories (admin can choose any).
  * Non-admin sees only categories allowed for their company type.
  */
-/** All product/media categories (admin sees all 12; app has 10 product routes + 2 media = 12) */
+/** All product/media categories (admin sees all; app has product routes + media) */
 export const ALL_PRODUCT_CATEGORIES = [
   { slug: 'textile', label: 'Textile', path: '/textile/general-info' },
   { slug: 'electronics', label: 'Electronics', path: '/electronics/general-info' },
+  { slug: 'realestate', label: 'Real Estate', path: '/realestate/general-info' },
   { slug: 'fmcg', label: 'FMCG', path: '/fmcg/general-info' },
   { slug: 'officesupply', label: 'Office Supply', path: '/officesupply/general-info' },
   { slug: 'lifestyle', label: 'Lifestyle', path: '/lifestyle/general-info' },
@@ -19,6 +20,7 @@ export const ALL_PRODUCT_CATEGORIES = [
 /** All voucher categories */
 export const ALL_VOUCHER_CATEGORIES = [
   { id: 'electronicsVoucher', label: 'Electronics Voucher', path: '/electronicsVoucher/generalinformation' },
+  { id: 'realestateVoucher', label: 'Real Estate Voucher', path: '/realestateVoucher/generalinformation' },
   { id: 'fmcgVoucher', label: 'FMCG Voucher', path: '/fmcgVoucher/generalinformation' },
   { id: 'mobilityVoucher', label: 'Mobility Voucher', path: '/mobilityVoucher/generalinformation' },
   { id: 'officesupplyVoucher', label: 'Office Supply Voucher', path: '/officesupplyVoucher/generalinformation' },
@@ -35,6 +37,7 @@ export const ALL_VOUCHER_CATEGORIES = [
 export const ALLOWED_CATEGORIES_BY_COMPANY_TYPE = {
   'Textile': ['textile'],
   'Electronics': ['electronics'],
+  'Real Estate': ['realestate'],
   'FMCG': ['fmcg'],
   'Office Supply': ['officesupply'],
   'Lifestyle': ['lifestyle'],
@@ -47,13 +50,14 @@ export const ALLOWED_CATEGORIES_BY_COMPANY_TYPE = {
   'Airline Tickets': [],
   'Airlines Tickets': [],
   'Hotels': [],
-  default: ['textile', 'electronics', 'fmcg', 'officesupply', 'lifestyle', 'mobility', 'restaurant', 'others', 'mediaonline', 'mediaoffline'],
+  default: ['textile', 'electronics', 'realestate', 'fmcg', 'officesupply', 'lifestyle', 'mobility', 'restaurant', 'others', 'mediaonline', 'mediaoffline'],
 };
 
 /** Company type name -> allowed voucher ids (non-admin). Admin gets all. */
 export const ALLOWED_VOUCHERS_BY_COMPANY_TYPE = {
   'Textile': ['textileVoucher'],
   'Electronics': ['electronicsVoucher'],
+  'Real Estate': ['realestateVoucher'],
   'FMCG': ['fmcgVoucher'],
   'Office Supply': ['officesupplyVoucher'],
   'Lifestyle': ['lifestyleVoucher'],
@@ -66,7 +70,7 @@ export const ALLOWED_VOUCHERS_BY_COMPANY_TYPE = {
   'Airlines Tickets': ['airlineVoucher'],
   'Entertainment & Events': ['eeVoucher'],
   'Media': [],
-  default: ['electronicsVoucher', 'fmcgVoucher', 'mobilityVoucher', 'officesupplyVoucher', 'eeVoucher', 'textileVoucher', 'lifestyleVoucher', 'airlineVoucher', 'qsrVoucher', 'hotelsVoucher', 'otherVoucher'],
+  default: ['electronicsVoucher', 'realestateVoucher', 'fmcgVoucher', 'mobilityVoucher', 'officesupplyVoucher', 'eeVoucher', 'textileVoucher', 'lifestyleVoucher', 'airlineVoucher', 'qsrVoucher', 'hotelsVoucher', 'otherVoucher'],
 };
 
 function valuesForCompanyType(map, companyTypeName) {

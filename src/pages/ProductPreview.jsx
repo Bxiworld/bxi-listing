@@ -99,6 +99,7 @@ const CATEGORY_TO_SLUG = {
   Lifestyle: "lifestyle",
   Others: "others",
   Electronics: "electronics",
+  "Real Estate": "realestate",
   FMCG: "fmcg",
   Mobility: "mobility",
   QSR: "restaurant",

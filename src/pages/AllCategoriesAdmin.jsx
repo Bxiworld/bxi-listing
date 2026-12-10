@@ -19,6 +19,7 @@ import {
 const IMAGE_CONFIG = {
   Textile: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Textile.svg",
   Electronics: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Electronics.svg",
+  "Real Estate": "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Electronics.svg",
   FMCG: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/FMCG.svg",
   Lifestyle: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Lifestyle.png",
   Mobility: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Mobility.svg",
@@ -34,6 +35,7 @@ const IMAGE_CONFIG = {
 const CATEGORY_CONFIG = {
   Textile: { key: "textile", icon: Shirt, routeType: "physical" },
   Electronics: { key: "electronics", icon: Plug, routeType: "physical" },
+  "Real Estate": { key: "realestate", icon: Building2, routeType: "physical" },
   FMCG: { key: "fmcg", icon: ShoppingBag, routeType: "physical" },
   "Office Supply": {
     key: "officesupply",

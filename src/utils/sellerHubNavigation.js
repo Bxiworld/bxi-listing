@@ -17,6 +17,7 @@ import {
 const categoryRoutes = {
   'Textile': '/textile',
   'Electronics': '/electronics',
+  'Real Estate': '/realestate',
   'FMCG': '/fmcg',
   'Office Supply': '/officesupply',
   'Lifestyle': '/lifestyle',
@@ -32,6 +33,7 @@ const categoryRoutes = {
 const voucherRoutes = {
   'Textile': '/textileVoucher',
   'Electronics': '/electronicsVoucher',
+  'Real Estate': '/realestateVoucher',
   'FMCG': '/fmcgVoucher',
   'Office Supply': '/officesupplyVoucher',
   'Lifestyle': '/lifestyleVoucher',
@@ -49,6 +51,8 @@ const voucherRouteAliases = {
   textilevoucher: '/textileVoucher',
   electronics: '/electronicsVoucher',
   electronicsvoucher: '/electronicsVoucher',
+  realestate: '/realestateVoucher',
+  realestatevoucher: '/realestateVoucher',
   fmcg: '/fmcgVoucher',
   fmcgvoucher: '/fmcgVoucher',
   officesupply: '/officesupplyVoucher',
@@ -89,6 +93,7 @@ const mediaRoutes = {
 const previewRoutes = {
   'Textile': '/textilepreviewpage',
   'Electronics': '/electronicsproductpreview',
+  'Real Estate': '/realestateproductpreview',
   'FMCG': '/fmcgproductpreview',
   'Office Supply': '/allproductpreview',
   'Lifestyle': '/allproductpreview',
@@ -580,6 +585,7 @@ export const getCategoryOptions = (companyType) => {
   return [
     { value: 'textile', label: 'Textile' },
     { value: 'electronics', label: 'Electronics' },
+    { value: 'realestate', label: 'Real Estate' },
     { value: 'fmcg', label: 'FMCG' },
     { value: 'officesupply', label: 'Office Supply' },
     { value: 'lifestyle', label: 'Lifestyle' },
@@ -595,6 +601,7 @@ export const getCategoryOptions = (companyType) => {
 export const getVoucherOptions = (companyType) => {
   return [
     { value: 'electronicsVoucher', label: 'Electronics Voucher' },
+    { value: 'realestateVoucher', label: 'Real Estate Voucher' },
     { value: 'fmcgVoucher', label: 'FMCG Voucher' },
     { value: 'mobilityVoucher', label: 'Mobility Voucher' },
     { value: 'officesupplyVoucher', label: 'Office Supply Voucher' },
