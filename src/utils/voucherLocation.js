@@ -107,7 +107,17 @@ export function buildOfflineAddressListForSubmit({
   if (input === VOUCHER_MULTIPLE_LOCATION_INPUT.MANUAL) {
     return normalizeManualStoreLocations(manualRows).filter(isCompleteStoreAddressWithPincode);
   }
-  return normalizeManualStoreLocations(parsedExcel).filter(isCompleteStoreAddress);
+  // Excel rows: keep every row that has any location content. The upload step
+  // already accepted these rows (and told the seller how many), so dropping
+  // partially-filled ones here silently lost store locations.
+  return normalizeManualStoreLocations(parsedExcel).filter(hasStoreLocationContent);
+}
+
+/** True when a store row has at least one non-empty location field. */
+export function hasStoreLocationContent(row = {}) {
+  return ['address', 'area', 'landmark', 'city', 'state', 'pincode'].some(
+    (key) => String(row?.[key] ?? '').trim() !== ''
+  );
 }
 
 export function hasValidDigitalLocation({

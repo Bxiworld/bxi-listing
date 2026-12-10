@@ -13,8 +13,8 @@ import {
   VOUCHER_LOCATION_ADDRESS_MODE,
   VOUCHER_MULTIPLE_LOCATION_INPUT,
   EMPTY_STORE_ADDRESS,
-  isCompleteStoreAddress,
   isCompleteStoreAddressWithPincode,
+  hasStoreLocationContent,
   inferVoucherLocationModesFromProduct,
   normalizeManualStoreLocations,
   buildOfflineAddressListForSubmit,
@@ -225,6 +225,7 @@ function normalizeStoreLocationRow(row = {}) {
     landmark: read(['landmark', 'Landmark', 'LANDMARK']),
     city: read(['city', 'City', 'CITY']),
     state: read(['state', 'State', 'STATE']),
+    pincode: read(['pincode', 'Pincode', 'PINCODE', 'PinCode', 'Pin Code', 'Pin code', 'PIN']),
   };
 }
 
@@ -233,13 +234,7 @@ function parseStoreLocationsFromWorkbook(workbook) {
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) return [];
   const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-  return rows
-    .map(normalizeStoreLocationRow)
-    .filter((row) =>
-      [row.area, row.landmark, row.city, row.state].some(
-        (v) => String(v || '').trim() !== ''
-      )
-    );
+  return rows.map(normalizeStoreLocationRow).filter(hasStoreLocationContent);
 }
 
 function parseVoucherCodesFromWorkbook(workbook) {
@@ -1045,7 +1040,16 @@ export default function VoucherTechInfo({ category }) {
         }
         setParsedStoreLocations(locations);
         setStoreListFile(file);
-        toast.success('Store list file added');
+        const missingCityState = locations.filter(
+          (row) => !String(row.city || '').trim() || !String(row.state || '').trim()
+        ).length;
+        if (missingCityState > 0) {
+          toast.warning(
+            `${missingCityState} of ${locations.length} store row${missingCityState > 1 ? 's are' : ' is'} missing City or State. Buyers will see these rows as uploaded.`
+          );
+        } else {
+          toast.success(`Store list file added (${locations.length} locations)`);
+        }
         // Allow selecting the same filename again after edits.
         e.target.value = '';
       } catch {
@@ -1062,9 +1066,9 @@ export default function VoucherTechInfo({ category }) {
 
   const downloadSampleStoreLocations = () => {
     const data = [
-      ['Address', 'Area', 'Landmark', 'City', 'State'],
-      ['Shop 12, High Street Plaza', 'Andheri East', 'Near Metro Station', 'Mumbai', 'Maharashtra'],
-      ['Unit 5, Central Mall', 'MG Road', 'Opp City Square', 'Bengaluru', 'Karnataka'],
+      ['Address', 'Area', 'Landmark', 'City', 'State', 'Pincode'],
+      ['Shop 12, High Street Plaza', 'Andheri East', 'Near Metro Station', 'Mumbai', 'Maharashtra', '400069'],
+      ['Unit 5, Central Mall', 'MG Road', 'Opp City Square', 'Bengaluru', 'Karnataka', '560001'],
     ];
     const ws = XLSX.utils.aoa_to_sheet(data);
     const wb = XLSX.utils.book_new();

@@ -671,16 +671,16 @@ export default function ProductPreview() {
         return;
       }
 
-      if (Array.isArray(product?.OfflineAddressList)) {
-        setMultipleStoreLocations(
-          normalizeManualStoreLocations(product.OfflineAddressList),
-        );
+      // Saved list wins when it has rows; an empty saved list falls back to the
+      // uploaded Excel file (older saves dropped partially-filled Excel rows).
+      if (Array.isArray(product?.OfflineAddressList) && product.OfflineAddressList.length) {
+        setMultipleStoreLocations(normalizeManualStoreLocations(product.OfflineAddressList));
         return;
       }
       if (typeof product?.OfflineAddressList === "string") {
         try {
           const parsed = JSON.parse(product.OfflineAddressList);
-          if (Array.isArray(parsed)) {
+          if (Array.isArray(parsed) && parsed.length) {
             setMultipleStoreLocations(normalizeManualStoreLocations(parsed));
             return;
           }
@@ -690,7 +690,8 @@ export default function ProductPreview() {
       }
 
       const fileUrl = getStoreListUrl(product);
-      if (!fileUrl) {
+      const savedMode = String(product?.voucherLocationAddressMode || '').trim().toLowerCase();
+      if (!fileUrl || savedMode === VOUCHER_LOCATION_ADDRESS_MODE.SINGLE) {
         setMultipleStoreLocations([]);
         return;
       }
