@@ -13,6 +13,7 @@ export const REMOTE_BULK_TEMPLATE_URLS = {
   restaurant:
     'https://bulk-upload.tor1.cdn.digitaloceanspaces.com/QSR%20Output%20Template.xlsx',
   textile: 'https://bulk-upload.tor1.cdn.digitaloceanspaces.com/Textile%20Output%20Template.xlsx',
+  others: 'https://bulk-upload.tor1.cdn.digitaloceanspaces.com/Others%20Output%20Template.xlsx',
 };
 
 /**
@@ -22,7 +23,10 @@ export const REMOTE_BULK_TEMPLATE_URLS = {
 export async function downloadRemoteBulkTemplate(category) {
   const url = REMOTE_BULK_TEMPLATE_URLS[category?.toLowerCase()];
   if (!url) return false;
-  const filename = url.split('/').pop() || 'template.xlsx';
+  const filename = decodeURIComponent(
+    (url.split('/').pop() || 'template.xlsx').replace(/\+/g, ' '),
+  );
+
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error('fetch failed');
@@ -30,8 +34,15 @@ export async function downloadRemoteBulkTemplate(category) {
     saveAs(blob, filename);
     return 'saved';
   } catch {
-    window.open(url, '_blank', 'noopener,noreferrer');
-    return 'opened';
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener noreferrer';
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return 'saved';
   }
 }
 
