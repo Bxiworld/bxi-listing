@@ -51,7 +51,21 @@ export function useAuthUser() {
         console.warn('[useAuthUser] Admin auth check failed:', adminError?.message);
       }
 
-      // 2. If admin user found, use admin context
+      // 2. If admin user found, use admin context only when this handle may list.
+      const adminAccess = Array.isArray(adminUser?.acess) ? adminUser.acess : [];
+      const adminCanList =
+        String(adminUser?.role || '').trim() === 'SUPER_ADMIN' ||
+        adminAccess.some((item) => {
+          const key = String(item || '').trim();
+          return key === 'All' || key === 'SELLERHUB';
+        });
+      if (adminUser && adminUser._id && !adminCanList) {
+        setUser(null);
+        setCompany(null);
+        setCompanyTypeName('');
+        setCompanyTypeId(null);
+        return;
+      }
       if (adminUser && adminUser._id) {
         // Set admin user with isAdminContext flag
         setUser({
