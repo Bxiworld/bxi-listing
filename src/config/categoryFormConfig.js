@@ -8,7 +8,7 @@
 export const SUBCATEGORY_ENDPOINTS = {
   textile: 'subcategory/getsubcategory',
   electronics: 'electronicsubcategory/electronicssubcategory',
-  realestate: 'electronicsubcategory/electronicssubcategory', // MVP: reuse Electronics taxonomy
+  realestate: 'realestatesubcategory/realestatesubcategory',
   officesupply: 'officesupplyubcategory/officesubcategory',
   fmcg: 'fmcgsub/Get_fmcg_subcategory',
   mobility: 'mobilitysub/mobilitysubcategory',
@@ -77,7 +77,7 @@ export const STEP_API_PATHS = {
 export const FEATURE_ENDPOINTS = {
   textile: 'textilefeature/Get_textile_feature',
   electronics: 'electronicfeature/Get_electronics_feature',
-  realestate: 'electronicfeature/Get_electronics_feature',
+  realestate: 'realestatefeature/Get_realestate_feature',
   fmcg: 'fmcgproinfo/Get_fmcg_productinfo',
   officesupply: 'officesupfeature/Get_officesupply_feature',
   mobility: 'mobilityfeature/Get_mobility_feature',
@@ -456,10 +456,11 @@ export const PRODUCT_INFO_CONFIG = {
     commonFields: ['price', 'discountedPrice', 'minOrderQty', 'maxOrderQty', 'gst', 'hsn'],
   },
   realestate: {
-    sizeOptions: ['Weight', 'BatteryCapacity', 'PowerConsumption', 'StorageCapacity', 'Resolution', 'Amplification', 'Frequency', 'Length', 'Length x Height', 'Length x Height x Width', 'Custom Size'],
-    defaultSize: 'Weight',
-    hasColorPicker: true,
-    hasProductId: true,
+    sizeOptions: [],
+    defaultSize: null,
+    hideSizeSelection: true,
+    hasColorPicker: false,
+    hasProductId: false,
     commonFields: ['price', 'discountedPrice', 'minOrderQty', 'maxOrderQty', 'gst', 'hsn'],
   },
   fmcg: {
@@ -640,7 +641,7 @@ export const QSR_HARDCODED_FEATURES = [
 export const TECH_INFO_CONFIG = {
   textile: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleTextileFeature' },
   electronics: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
-  realestate: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'ElectronicsFeature' },
+  realestate: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'RealEstateFeature' },
   fmcg: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleFmcgFeature' },
   officesupply: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleOfficeSupplyFeature' },
   mobility: { hasFeatureSelection: true, featureDataPath: 'data', featureNameField: 'SampleMobilityFeature' },
@@ -668,7 +669,6 @@ export const TECH_INFO_CONFIG = {
  */
 export const DATE_REQUIREMENTS = {
   electronics: { manufacturing: 'mandatory', expiry: 'optional' },
-  realestate: { manufacturing: 'mandatory', expiry: 'optional' },
   fmcg: { manufacturing: 'mandatory', expiry: 'mandatory' },
   officesupply: { manufacturing: 'optional', expiry: 'optional' },
   mobility: { manufacturing: 'optional', expiry: 'optional' },
