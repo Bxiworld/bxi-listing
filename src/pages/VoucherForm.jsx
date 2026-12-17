@@ -9,6 +9,7 @@ import { getAllowedVouchers } from '../config/categories';
 
 const voucherTypes = [
   { id: 'electronicsVoucher', label: 'Electronics Voucher', icon: '📱' },
+  { id: 'realestateVoucher', label: 'Real Estate Voucher', icon: '🏢' },
   { id: 'fmcgVoucher', label: 'FMCG Voucher', icon: '🛒' },
   { id: 'mobilityVoucher', label: 'Mobility Voucher', icon: '🚗' },
   { id: 'officesupplyVoucher', label: 'Office Supply Voucher', icon: '📎' },

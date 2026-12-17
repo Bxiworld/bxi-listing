@@ -54,6 +54,7 @@ const DIGITAL_OPTIONS = [
 const COMPANY_TYPE_TO_PRODUCT_PATH = {
   Textile: "/textile/general-info",
   Electronics: "/electronics/general-info",
+  "Real Estate": "/realestate/general-info",
   FMCG: "/fmcg/general-info",
   "Office Supply": "/officesupply/general-info",
   Lifestyle: "/lifestyle/general-info",
@@ -67,6 +68,7 @@ const COMPANY_TYPE_TO_PRODUCT_PATH = {
 const COMPANY_TYPE_TO_BULK_CATEGORY = {
   Textile: "textile",
   Electronics: "electronics",
+  "Real Estate": "realestate",
   FMCG: "fmcg",
   "Office Supply": "officesupply",
   Lifestyle: "lifestyle",
@@ -78,6 +80,7 @@ const COMPANY_TYPE_TO_BULK_CATEGORY = {
 const COMPANY_TYPE_TO_VOUCHER_PATH = {
   Textile: "/textileVoucher/generalinformation",
   Electronics: "/electronicsVoucher/generalinformation",
+  "Real Estate": "/realestateVoucher/generalinformation",
   FMCG: "/fmcgVoucher/generalinformation",
   "Office Supply": "/officesupplyVoucher/generalinformation",
   Lifestyle: "/lifestyleVoucher/generalinformation",
@@ -110,6 +113,10 @@ const DeliveryCompanyType = [
   {
     CompanyType: "Electronics",
     text: "Let the Buyer Experience, The Latest in Technology with Your Cutting Edge Electronic Offerings !",
+  },
+  {
+    CompanyType: "Real Estate",
+    text: "List your Real Estate offerings as products or vouchers and reach BXI buyers across the platform.",
   },
   {
     CompanyType: "Office Supply",

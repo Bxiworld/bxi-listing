@@ -39,6 +39,7 @@ import {
   Popover,
   Divider,
 } from "@mui/material";
+import RealEstateSummary from "../components/realestate/RealEstateSummary";
 import { productApi, keyFeatureApi } from "../utils/api";
 import useAuthUser from "../hooks/useAuthUser";
 import { toast } from "sonner";
@@ -99,6 +100,7 @@ const CATEGORY_TO_SLUG = {
   Lifestyle: "lifestyle",
   Others: "others",
   Electronics: "electronics",
+  "Real Estate": "realestate",
   FMCG: "fmcg",
   Mobility: "mobility",
   QSR: "restaurant",
@@ -2566,15 +2568,36 @@ export default function ProductPreview() {
                   ti?.CareInstructions ||
                   ti?.SafetyWarnings ||
                   ti?.Certifications;
-                if (!hasAny) {
+                const reDetails = product?.RealEstateDetails;
+                const isRealEstateListing =
+                  product?.ProductType === "Real Estate" &&
+                  reDetails &&
+                  typeof reDetails === "object";
+                if (!hasAny && !isRealEstateListing) {
                   return (
                     <Typography color="text.secondary">
                       No technical information available.
                     </Typography>
                   );
                 }
+                if (isRealEstateListing && !hasAny) {
+                  return (
+                    <RealEstateSummary
+                      details={reDetails}
+                      subcategoryName={product?.ProductSubCategoryName}
+                      location={product?.LocationDetails}
+                    />
+                  );
+                }
                 return (
                   <Stack spacing={3}>
+                    {isRealEstateListing ? (
+                      <RealEstateSummary
+                        details={reDetails}
+                        subcategoryName={product?.ProductSubCategoryName}
+                        location={product?.LocationDetails}
+                      />
+                    ) : null}
                     <Grid container spacing={2}>
                       {ti?.Warranty && (
                         <Grid item xs={12} sm={6}>
@@ -2804,28 +2827,49 @@ export default function ProductPreview() {
                 >
                   Key Features
                 </Typography>
-                {Array.isArray(product?.ProductFeatures) &&
-                product.ProductFeatures.length > 0 ? (
-                  <Grid container spacing={3}>
-                    {product.ProductFeatures.map((f, i) => (
-                      <Grid item xs={6} sm={6} lg={4} key={i}>
-                        <FeatureItem
-                          name={f?.FeatureName || f?.name}
-                          description={
+                {(() => {
+                  const amenityNames = Array.isArray(
+                    product?.RealEstateDetails?.amenities,
+                  )
+                    ? product.RealEstateDetails.amenities.filter(Boolean)
+                    : [];
+                  const isRealEstatePreview =
+                    product?.ProductType === "Real Estate";
+                  const featureItems = isRealEstatePreview
+                    ? amenityNames.map((name) => ({
+                        name,
+                        description: name,
+                      }))
+                    : Array.isArray(product?.ProductFeatures)
+                      ? product.ProductFeatures.map((f) => ({
+                          name: f?.FeatureName || f?.name,
+                          description:
                             f?.FeatureDesc ||
                             f?.FeatureDescription ||
                             f?.description ||
-                            ""
-                          }
-                        />
-                      </Grid>
-                    ))}
-                  </Grid>
-                ) : (
-                  <Typography color="text.secondary">
-                    No key features available.
-                  </Typography>
-                )}
+                            "",
+                        }))
+                      : [];
+                  if (featureItems.length === 0) {
+                    return (
+                      <Typography color="text.secondary">
+                        No key features available.
+                      </Typography>
+                    );
+                  }
+                  return (
+                    <Grid container spacing={3}>
+                      {featureItems.map((feature, i) => (
+                        <Grid item xs={6} sm={6} lg={4} key={`${feature.name}-${i}`}>
+                          <FeatureItem
+                            name={feature.name}
+                            description={feature.description}
+                          />
+                        </Grid>
+                      ))}
+                    </Grid>
+                  );
+                })()}
               </Box>
             </TabPanel>
           </Box>

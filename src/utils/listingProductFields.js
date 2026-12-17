@@ -124,6 +124,7 @@ const KNOWN_CATEGORY_IDS = {
   '64218b189fe1b6ae750c11bd': 'Airline Tickets',
   '63e38bcecc4c02b8a0c94b84': 'Entertainment & Events',
   '63e38bd5cc4c02b8a0c94b87': 'Office Supply',
+  '6b17a6ca4fc7bc4f3c32b465': 'Real Estate',
 };
 
 export function getVoucherVertical(product) {
