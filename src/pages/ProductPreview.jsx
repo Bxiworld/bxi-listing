@@ -1747,26 +1747,27 @@ export default function ProductPreview() {
                             border: "1px solid",
                             borderColor: "grey.200",
                             borderRadius: 1,
-                            maxWidth: 720,
+                            width: "100%",
+                            maxWidth: "100%",
                           }}
                         >
-                          <Table size="small">
+                          <Table size="small" sx={{ width: "100%", tableLayout: "fixed" }}>
                             <TableHead>
                               <TableRow sx={{ bgcolor: "grey.50" }}>
-                                <TableCell sx={{ fontWeight: 600 }}>
+                                <TableCell sx={{ width: "26%", fontWeight: 600 }}>
                                   Applicable on
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>
+                                <TableCell sx={{ width: "25%", fontWeight: 600 }}>
                                   Reason
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>
+                                <TableCell sx={{ width: "17%", fontWeight: 600 }}>
                                   HSN
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>
+                                <TableCell sx={{ width: "24%", fontWeight: 600 }}>
                                   GST
                                 </TableCell>
                                 <TableCell
-                                  sx={{ fontWeight: 600 }}
+                                  sx={{ width: "8%", fontWeight: 600 }}
                                   align="right"
                                 >
                                   Cost
@@ -1779,13 +1780,6 @@ export default function ProductPreview() {
                                   <TableCell>{cost.AdCostApplicableOn ?? '—'}</TableCell>
                                   <TableCell>{cost.ReasonOfCost ?? '—'}</TableCell>
                                   <TableCell>{cost.AdCostHSN != null && cost.AdCostHSN !== '' ? formatHsnForDisplay(cost.AdCostHSN) : '—'}</TableCell>
-                                  <TableCell>
-                                    {cost.AdCostApplicableOn ?? "—"}
-                                  </TableCell>
-                                  <TableCell>
-                                    {cost.ReasonOfCost ?? "—"}
-                                  </TableCell>
-                                  <TableCell>{cost.AdCostHSN ?? "—"}</TableCell>
                                   <TableCell>
                                     {cost.AdCostGST != null &&
                                     cost.AdCostGST !== ""
