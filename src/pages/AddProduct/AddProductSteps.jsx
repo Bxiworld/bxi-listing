@@ -5222,6 +5222,7 @@ export const TechInfo = ({ category }) => {
                           <SelectContent>
                             <SelectItem value="Grams">Grams</SelectItem>
                             <SelectItem value="KiloGrams">KiloGrams</SelectItem>
+                            <SelectItem value="ml">ml</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
