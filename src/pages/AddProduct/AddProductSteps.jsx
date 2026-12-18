@@ -107,6 +107,7 @@ import {
   mergePlaceTags,
   normalizeRealEstateDetails,
   serializeRealEstateDetails,
+  subtypesForListing,
   validateRealEstateGeneral,
   validateRealEstateProduct,
 } from "../../components/realestate/realEstateOptions";
@@ -1069,10 +1070,20 @@ export const GeneralInformation = ({ category }) => {
                             shouldValidate: true,
                           });
                           if (isRealEstate) {
+                            const nextLabel =
+                              subcategoryOptions.find(
+                                (option) => option.value === value,
+                              )?.label || "";
+                            const allowed = subtypesForListing(nextLabel);
+                            const nextKind = classifyRealEstateListing(nextLabel);
                             setRealEstateDetails((prev) => ({
                               ...prev,
-                              propertySubtype: "",
-                              bhk: "",
+                              propertySubtype: allowed.includes(
+                                prev.propertySubtype,
+                              )
+                                ? prev.propertySubtype
+                                : "",
+                              bhk: nextKind.isResidential ? prev.bhk : "",
                             }));
                           }
                         }}
@@ -1186,7 +1197,7 @@ export const GeneralInformation = ({ category }) => {
 
                 {/* Subtitle – shown when config.hasSubtitle; validation from getValidationSchema */}
                 {giConfig.hasSubtitle && (
-                  <div className="space-y-2 mt-4">
+                  <div className={cn("space-y-2", !isRealEstate && "mt-4")}>
                     <Label htmlFor="productSubtitle">
                       {isVoucherCategory
                         ? "Voucher Subtitle"
@@ -4407,7 +4418,11 @@ export const ProductInfo = ({ category }) => {
                           <Label>City</Label>
                           <Input
                             list="product-pickup-city-options"
-                            placeholder="City is filled from pincode"
+                            placeholder={
+                              locationDetails.state
+                                ? "Select or enter city"
+                                : "City is filled from pincode"
+                            }
                             value={locationDetails.city}
                             onChange={(e) =>
                               setLocationDetails((prev) => ({
@@ -4417,11 +4432,11 @@ export const ProductInfo = ({ category }) => {
                             }
                           />
                           <datalist id="product-pickup-city-options">
-                            {(Array.isArray(cityArray) ? cityArray : []).map(
-                              (city, index) => (
-                                <option key={`${city}-${index}`} value={city} />
-                              ),
-                            )}
+                            {(Array.isArray(cityArray) ? cityArray : [])
+                              .filter((city) => city && city !== "All cities")
+                              .map((city) => (
+                                <option key={city} value={city} />
+                              ))}
                           </datalist>
                         </div>
                         <div className="space-y-2 md:col-span-2">

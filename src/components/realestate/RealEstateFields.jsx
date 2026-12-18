@@ -27,7 +27,11 @@ function FieldSelect({ id, label, value, placeholder, options, onChange, require
       <Label htmlFor={id}>
         {label} {required ? <span className="text-red-500">*</span> : null}
       </Label>
-      <Select value={value || undefined} onValueChange={onChange}>
+      <Select
+        key={options.join("\0")}
+        value={value ?? ""}
+        onValueChange={onChange}
+      >
         <SelectTrigger id={id}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -78,9 +82,10 @@ function YesNo({ id, label, checked, onChange }) {
 export function RealEstateGeneralFields({ subcategoryLabel, details, onChange }) {
   if (!subcategoryLabel) return null;
   const kind = classifyRealEstateListing(subcategoryLabel);
-  const set = (key, value) => onChange({ ...details, [key]: value });
+  const set = (key, value) =>
+    onChange((current) => ({ ...current, [key]: value }));
   return (
-    <div className="space-y-4">
+    <div className="!mt-8 flex flex-col gap-8">
       <FieldSelect
         id="propertySubtype"
         label="Property subtype"
@@ -325,15 +330,6 @@ export function RealEstateProductFields({ subcategoryLabel, details, onChange })
         ) : null}
         {kind.isSale ? (
           <>
-            <FieldSelect
-              id="ownership"
-              label="Ownership"
-              required
-              value={details.ownership}
-              placeholder="Select ownership"
-              options={OWNERSHIP_OPTIONS}
-              onChange={(value) => set("ownership", value)}
-            />
             <YesNo
               id="priceNegotiable"
               label="Price negotiable"
@@ -346,6 +342,17 @@ export function RealEstateProductFields({ subcategoryLabel, details, onChange })
               checked={details.underLoan}
               onChange={(value) => set("underLoan", value)}
             />
+            <div className="md:col-span-2">
+              <FieldSelect
+                id="ownership"
+                label="Ownership"
+                required
+                value={details.ownership}
+                placeholder="Select ownership"
+                options={OWNERSHIP_OPTIONS}
+                onChange={(value) => set("ownership", value)}
+              />
+            </div>
           </>
         ) : null}
       </div>
