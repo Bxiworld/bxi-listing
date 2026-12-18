@@ -423,7 +423,7 @@ export const PRODUCT_INFO_CONFIG = {
     commonFields: ['price', 'discountedPrice', 'minOrderQty', 'maxOrderQty', 'gst', 'hsn'],
   },
   fmcg: {
-    sizeOptions: ['Length', 'Length x Height', 'Length x Height x Width', 'Volume', 'Calorie Count', 'Shelf Life', 'Nutritional Information', 'Temprature', 'Custom Size'],
+    sizeOptions: ['Length', 'Length x Height', 'Length x Height x Width', 'Volume', 'Calorie Count', 'Shelf Life', 'Nutritional Information', 'Temperature', 'Custom Size'],
     defaultSize: 'Length',
     hasFormSelection: true, // dry/wet form
     hasColorPicker: true,
@@ -503,7 +503,7 @@ export const VOUCHER_PRODUCT_INFO_CONFIG = {
     hasRedeemedValue: false,
   },
   fmcgVoucher: {
-    sizeOptions: ['Length', 'Length x Height', 'Length x Height x Width', 'CalorieCount', 'NutritionalInformation', 'ShelfLife', 'Temprature', 'Volume', 'Custom Size'],
+    sizeOptions: ['Length', 'Length x Height', 'Length x Height x Width', 'CalorieCount', 'NutritionalInformation', 'ShelfLife', 'Temperature', 'Volume', 'Custom Size'],
     extraVariantColumn: 'flavor',
     hasGender: false,
     hasAirportSelectors: false,
