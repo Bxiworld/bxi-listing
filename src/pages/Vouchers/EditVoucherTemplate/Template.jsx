@@ -23,7 +23,7 @@ function AdditionalProductImagesCard({ images = [], onChooseFiles, onRemoveImage
       }}
       sx={{ width: 480, maxWidth: '100%', minHeight: 320, p: 3, border: '2px dashed #5682ff', borderRadius: 3, bgcolor: isDragging ? '#eaf0ff' : '#f7f8fd', display: 'flex', flexDirection: 'column', transition: 'background-color 120ms ease' }}
     >
-      <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#1f2937', mb: .75 }}>
+      <Typography sx={{ fontSize: 16, fontWeight: 600, color: '#1e293b', mb: 1 }}>
         Want to add more images for your product?
       </Typography>
       <Typography sx={{ fontSize: 13, color: '#64748b', mb: 2 }}>

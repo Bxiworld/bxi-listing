@@ -1310,13 +1310,13 @@ export default function ProductPreview() {
                           paper: {
                             sx: sizeChartFullScreen
                               ? {
-                                  m: 0,
-                                  maxHeight: "100%",
-                                  height: "100%",
-                                  borderRadius: 0,
-                                  pt: "env(safe-area-inset-top)",
-                                  pb: "env(safe-area-inset-bottom)",
-                                }
+                                m: 0,
+                                maxHeight: "100%",
+                                height: "100%",
+                                borderRadius: 0,
+                                pt: "env(safe-area-inset-top)",
+                                pb: "env(safe-area-inset-bottom)",
+                              }
                               : undefined,
                           },
                         }}
@@ -1782,13 +1782,13 @@ export default function ProductPreview() {
                                   <TableCell>{cost.AdCostHSN != null && cost.AdCostHSN !== '' ? formatHsnForDisplay(cost.AdCostHSN) : '—'}</TableCell>
                                   <TableCell>
                                     {cost.AdCostGST != null &&
-                                    cost.AdCostGST !== ""
+                                      cost.AdCostGST !== ""
                                       ? `${cost.AdCostGST}%`
                                       : "—"}
                                   </TableCell>
                                   <TableCell align="right">
                                     {cost.CostPrice != null &&
-                                    cost.CostPrice !== "" ? (
+                                      cost.CostPrice !== "" ? (
                                       <Box
                                         sx={{
                                           display: "inline-flex",
@@ -1837,42 +1837,42 @@ export default function ProductPreview() {
                     </Box>
                     {(product?.ManufacturingDate ||
                       product?.ManufacturingData) && (
-                      <Stack direction="row" flexWrap="wrap" spacing={4}>
-                        <Box>
-                          <Typography
-                            variant="body2"
-                            fontWeight="600"
-                            color="#1E40AF"
-                            sx={{ mb: 0.5, mt: 2 }}
-                          >
-                            Manufacturing Date
-                          </Typography>
-                          <Typography variant="body1" color="text.secondary">
-                            {new Date(
-                              product.ManufacturingDate ||
+                        <Stack direction="row" flexWrap="wrap" spacing={4}>
+                          <Box>
+                            <Typography
+                              variant="body2"
+                              fontWeight="600"
+                              color="#1E40AF"
+                              sx={{ mb: 0.5, mt: 2 }}
+                            >
+                              Manufacturing Date
+                            </Typography>
+                            <Typography variant="body1" color="text.secondary">
+                              {new Date(
+                                product.ManufacturingDate ||
                                 product.ManufacturingData,
-                            ).toLocaleDateString()}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography
-                            variant="body2"
-                            fontWeight="600"
-                            color="#1E40AF"
-                            sx={{ mb: 0.5, mt: 2 }}
-                          >
-                            Expiry Date
-                          </Typography>
-                          <Typography variant="body1" color="text.secondary">
-                            {product?.ExpiryDate
-                              ? new Date(
+                              ).toLocaleDateString()}
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography
+                              variant="body2"
+                              fontWeight="600"
+                              color="#1E40AF"
+                              sx={{ mb: 0.5, mt: 2 }}
+                            >
+                              Expiry Date
+                            </Typography>
+                            <Typography variant="body1" color="text.secondary">
+                              {product?.ExpiryDate
+                                ? new Date(
                                   product.ExpiryDate,
                                 ).toLocaleDateString()
-                              : "Not Given"}
-                          </Typography>
-                        </Box>
-                      </Stack>
-                    )}
+                                : "Not Given"}
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      )}
                   </Stack>
                 );
               })()}
@@ -1904,7 +1904,7 @@ export default function ProductPreview() {
                     normalizedMultipleLocations.length > 0;
                   const isMultipleLocationMode =
                     locationModes.voucherLocationAddressMode ===
-                      VOUCHER_LOCATION_ADDRESS_MODE.MULTIPLE ||
+                    VOUCHER_LOCATION_ADDRESS_MODE.MULTIPLE ||
                     normalizedMultipleLocations.length > 1;
                   const hasSingleStoreAddress =
                     hasStoreLocationContent(offlineAddress);
@@ -2052,113 +2052,113 @@ export default function ProductPreview() {
                             )}
                             {(showSingleStoreAddress ||
                               showMultipleStoreLocations) && (
-                              <Box>
-                                <Typography
-                                  variant="body2"
-                                  fontWeight="600"
-                                  color="#1E40AF"
-                                  sx={{ mb: 1 }}
-                                >
-                                  {showMultipleStoreLocations &&
-                                  !showSingleStoreAddress
-                                    ? "Applicable locations"
-                                    : "Store address"}
-                                </Typography>
-
-                                {showSingleStoreAddress && (
-                                  <Box
-                                    sx={{
-                                      bgcolor: "#F9FAFB",
-                                      p: 2,
-                                      borderRadius: "12px",
-                                      border: "1px solid #E5E8EB",
-                                    }}
+                                <Box>
+                                  <Typography
+                                    variant="body2"
+                                    fontWeight="600"
+                                    color="#1E40AF"
+                                    sx={{ mb: 1 }}
                                   >
-                                    <StoreLocationDetailGrid
-                                      location={offlineAddress}
-                                    />
-                                  </Box>
-                                )}
+                                    {showMultipleStoreLocations &&
+                                      !showSingleStoreAddress
+                                      ? "Applicable locations"
+                                      : "Store address"}
+                                  </Typography>
 
-                                {showMultipleStoreLocations && (
-                                  <Box
-                                    sx={{ mt: showSingleStoreAddress ? 2 : 0 }}
-                                  >
-                                    {hasMultipleStoreLocations ? (
-                                      <Stack spacing={1.5}>
-                                        {normalizedMultipleLocations
-                                          .slice(0, inlineLocationPreviewCount)
-                                          .map((loc, idx) => (
-                                            <Box
-                                              key={`preview-loc-${idx}`}
-                                              sx={{
-                                                p: 1.5,
-                                                border: "1px solid #E5E8EB",
-                                                borderRadius: 1,
-                                                bgcolor: "#FAFBFC",
-                                              }}
-                                            >
-                                              <Typography
-                                                variant="body2"
-                                                fontWeight={600}
-                                                color="#111827"
-                                                sx={{ mb: 1 }}
+                                  {showSingleStoreAddress && (
+                                    <Box
+                                      sx={{
+                                        bgcolor: "#F9FAFB",
+                                        p: 2,
+                                        borderRadius: "12px",
+                                        border: "1px solid #E5E8EB",
+                                      }}
+                                    >
+                                      <StoreLocationDetailGrid
+                                        location={offlineAddress}
+                                      />
+                                    </Box>
+                                  )}
+
+                                  {showMultipleStoreLocations && (
+                                    <Box
+                                      sx={{ mt: showSingleStoreAddress ? 2 : 0 }}
+                                    >
+                                      {hasMultipleStoreLocations ? (
+                                        <Stack spacing={1.5}>
+                                          {normalizedMultipleLocations
+                                            .slice(0, inlineLocationPreviewCount)
+                                            .map((loc, idx) => (
+                                              <Box
+                                                key={`preview-loc-${idx}`}
+                                                sx={{
+                                                  p: 1.5,
+                                                  border: "1px solid #E5E8EB",
+                                                  borderRadius: 1,
+                                                  bgcolor: "#FAFBFC",
+                                                }}
                                               >
-                                                Location {idx + 1}
-                                              </Typography>
-                                              <StoreLocationDetailGrid
-                                                location={loc}
-                                                compact
-                                              />
-                                            </Box>
-                                          ))}
-                                        {normalizedMultipleLocations.length >
-                                          inlineLocationPreviewCount && (
-                                          <Button
-                                            type="button"
-                                            variant="outlined"
-                                            size="small"
-                                            onClick={() =>
-                                              setStoreLocationsDialogOpen(true)
-                                            }
-                                            sx={{
-                                              alignSelf: "flex-start",
-                                              textTransform: "none",
-                                              borderColor: "#2563EB",
-                                              color: "#2563EB",
-                                            }}
-                                          >
-                                            View all{" "}
-                                            {normalizedMultipleLocations.length}{" "}
-                                            locations
-                                          </Button>
-                                        )}
-                                      </Stack>
-                                    ) : storeListUrl ? (
-                                      <Typography
-                                        component="a"
-                                        href={storeListUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        sx={{
-                                          color: "#1A56DB",
-                                          textDecoration: "underline",
-                                        }}
-                                      >
-                                        Download uploaded store list
-                                      </Typography>
-                                    ) : (
-                                      <Typography
-                                        variant="body1"
-                                        color="text.secondary"
-                                      >
-                                        No store locations available.
-                                      </Typography>
-                                    )}
-                                  </Box>
-                                )}
-                              </Box>
-                            )}
+                                                <Typography
+                                                  variant="body2"
+                                                  fontWeight={600}
+                                                  color="#111827"
+                                                  sx={{ mb: 1 }}
+                                                >
+                                                  Location {idx + 1}
+                                                </Typography>
+                                                <StoreLocationDetailGrid
+                                                  location={loc}
+                                                  compact
+                                                />
+                                              </Box>
+                                            ))}
+                                          {normalizedMultipleLocations.length >
+                                            inlineLocationPreviewCount && (
+                                              <Button
+                                                type="button"
+                                                variant="outlined"
+                                                size="small"
+                                                onClick={() =>
+                                                  setStoreLocationsDialogOpen(true)
+                                                }
+                                                sx={{
+                                                  alignSelf: "flex-start",
+                                                  textTransform: "none",
+                                                  borderColor: "#2563EB",
+                                                  color: "#2563EB",
+                                                }}
+                                              >
+                                                View all{" "}
+                                                {normalizedMultipleLocations.length}{" "}
+                                                locations
+                                              </Button>
+                                            )}
+                                        </Stack>
+                                      ) : storeListUrl ? (
+                                        <Typography
+                                          component="a"
+                                          href={storeListUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          sx={{
+                                            color: "#1A56DB",
+                                            textDecoration: "underline",
+                                          }}
+                                        >
+                                          Download uploaded store list
+                                        </Typography>
+                                      ) : (
+                                        <Typography
+                                          variant="body1"
+                                          color="text.secondary"
+                                        >
+                                          No store locations available.
+                                        </Typography>
+                                      )}
+                                    </Box>
+                                  )}
+                                </Box>
+                              )}
                           </Stack>
                         </Grid>
                         {/* Tags at Bottom */}
@@ -2232,8 +2232,8 @@ export default function ProductPreview() {
                     pick(
                       mv.minOrderQuantityunit,
                       v0.minOrderQuantityunit ??
-                        v0.MinOrderQuantity ??
-                        mv.MinOrderQuantity,
+                      v0.MinOrderQuantity ??
+                      mv.MinOrderQuantity,
                     );
                   const pickMaxOrderQty = () =>
                     pick(
@@ -2255,11 +2255,10 @@ export default function ProductPreview() {
                   );
                   const timeslotSummary =
                     minTs != null || maxTs != null
-                      ? `${minTs != null && String(minTs).trim() !== "" ? String(minTs) : "—"} - ${
-                          maxTs != null && String(maxTs).trim() !== ""
-                            ? String(maxTs)
-                            : "—"
-                        } seconds`
+                      ? `${minTs != null && String(minTs).trim() !== "" ? String(minTs) : "—"} - ${maxTs != null && String(maxTs).trim() !== ""
+                        ? String(maxTs)
+                        : "—"
+                      } seconds`
                       : null;
                   const minOrderTimeline = pick(
                     mv.minOrderQuantitytimeline,
@@ -2283,10 +2282,10 @@ export default function ProductPreview() {
                       : null;
                   const loopSeconds =
                     product?.loopTimeSeconds != null &&
-                    String(product.loopTimeSeconds).trim() !== ""
+                      String(product.loopTimeSeconds).trim() !== ""
                       ? String(product.loopTimeSeconds).trim()
                       : product?.loopTimeMinutes != null &&
-                          String(product.loopTimeMinutes).trim() !== ""
+                        String(product.loopTimeMinutes).trim() !== ""
                         ? String(product.loopTimeMinutes).trim()
                         : null;
                   const geo = product?.GeographicalData || {};
@@ -2307,11 +2306,11 @@ export default function ProductPreview() {
                     ...(prevProfile.previewHideMediaNameFromTech
                       ? []
                       : [
-                          [
-                            "Media name",
-                            product?.medianame || product?.ProductName,
-                          ],
-                        ]),
+                        [
+                          "Media name",
+                          product?.medianame || product?.ProductName,
+                        ],
+                      ]),
                     // ...(prevProfile.previewHideMediaMetaFromTech
                     //   ? []
                     //   : [
@@ -2334,14 +2333,14 @@ export default function ProductPreview() {
                     ...(hideInsertions
                       ? []
                       : [
-                          [
-                            "Available insertions",
-                            pick(
-                              mv.availableInsertions,
-                              v0.availableInsertions,
-                            ),
-                          ],
-                        ]),
+                        [
+                          "Available insertions",
+                          pick(
+                            mv.availableInsertions,
+                            v0.availableInsertions,
+                          ),
+                        ],
+                      ]),
                     [dimLabel, pick(mv.dimensionSize, v0.dimensionSize)],
                     ["Ad type", pick(mv.adType, v0.adType)],
                     ["Placement / ad type", pick(mv.location, v0.location)],
@@ -2356,21 +2355,21 @@ export default function ProductPreview() {
                     ...(hideOrderTimeline
                       ? []
                       : [
-                          [
-                            isDigitalAdsPreview
-                              ? "Campaign duration"
-                              : "Min - Max order (timeline)",
-                            orderTimelineSummary,
-                          ],
-                        ]),
+                        [
+                          isDigitalAdsPreview
+                            ? "Campaign duration"
+                            : "Min - Max order (timeline)",
+                          orderTimelineSummary,
+                        ],
+                      ]),
                     ["Order unit", "Per " + pickUnit()],
                     ...(String(product?.estimatedFleets || "").trim()
                       ? [
-                          [
-                            "Estimated fleets",
-                            String(product.estimatedFleets).trim(),
-                          ],
-                        ]
+                        [
+                          "Estimated fleets",
+                          String(product.estimatedFleets).trim(),
+                        ],
+                      ]
                       : []),
                     ["Min - Max timeslot (seconds)", timeslotSummary],
                     ...(prevProfile.loopTimeField && loopSeconds
@@ -2671,57 +2670,57 @@ export default function ProductPreview() {
                     )}
                     {(ti?.WeightBeforePackingPerUnit ||
                       ti?.WeightAfterPackingPerUnit) && (
-                      <Box>
-                        <Typography
-                          variant="body2"
-                          fontWeight="600"
-                          color="#1E40AF"
-                          sx={{ mb: 1 }}
-                        >
-                          Product weight
-                        </Typography>
-                        <Stack
-                          direction="row"
-                          spacing={2}
-                          alignItems="flex-start"
-                        >
-                          <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
-                            {ti?.WeightBeforePackingPerUnit && (
-                              <Box>
-                                <Typography
-                                  variant="body2"
-                                  color="text.secondary"
-                                >
-                                  Before packaging
-                                </Typography>
-                                <Typography fontWeight="500">
-                                  {ti.WeightBeforePackingPerUnit}{" "}
-                                  {product.WeightBeforePackingPerUnitMeasurUnit ||
-                                    product.UnitOfWeight ||
-                                    "Kg"}
-                                </Typography>
-                              </Box>
-                            )}
-                            {ti?.WeightAfterPackingPerUnit && (
-                              <Box>
-                                <Typography
-                                  variant="body2"
-                                  color="text.secondary"
-                                >
-                                  After packaging
-                                </Typography>
-                                <Typography fontWeight="500">
-                                  {ti.WeightAfterPackingPerUnit}{" "}
-                                  {product.WeightAfterPackingPerUnitMeasurUnit ||
-                                    product.UnitOfWeight ||
-                                    "Kg"}
-                                </Typography>
-                              </Box>
-                            )}
+                        <Box>
+                          <Typography
+                            variant="body2"
+                            fontWeight="600"
+                            color="#1E40AF"
+                            sx={{ mb: 1 }}
+                          >
+                            Product weight
+                          </Typography>
+                          <Stack
+                            direction="row"
+                            spacing={2}
+                            alignItems="flex-start"
+                          >
+                            <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
+                              {ti?.WeightBeforePackingPerUnit && (
+                                <Box>
+                                  <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                  >
+                                    Before packaging
+                                  </Typography>
+                                  <Typography fontWeight="500">
+                                    {ti.WeightBeforePackingPerUnit}{" "}
+                                    {product.WeightBeforePackingPerUnitMeasurUnit ||
+                                      product.UnitOfWeight ||
+                                      "Kg"}
+                                  </Typography>
+                                </Box>
+                              )}
+                              {ti?.WeightAfterPackingPerUnit && (
+                                <Box>
+                                  <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                  >
+                                    After packaging
+                                  </Typography>
+                                  <Typography fontWeight="500">
+                                    {ti.WeightAfterPackingPerUnit}{" "}
+                                    {product.WeightAfterPackingPerUnitMeasurUnit ||
+                                      product.UnitOfWeight ||
+                                      "Kg"}
+                                  </Typography>
+                                </Box>
+                              )}
+                            </Stack>
                           </Stack>
-                        </Stack>
-                      </Box>
-                    )}
+                        </Box>
+                      )}
                     {ti?.InstructionsToUseProduct && (
                       <Box>
                         <Typography
@@ -2799,7 +2798,7 @@ export default function ProductPreview() {
                   Key Features
                 </Typography>
                 {Array.isArray(product?.ProductFeatures) &&
-                product.ProductFeatures.length > 0 ? (
+                  product.ProductFeatures.length > 0 ? (
                   <Grid container spacing={3}>
                     {product.ProductFeatures.map((f, i) => (
                       <Grid item xs={6} sm={6} lg={4} key={i}>
