@@ -28,7 +28,7 @@ const getAccentColor = color => {
   return `rgb(${blended.map(channel => Math.round(light ? channel * 0.52 : channel + (255 - channel) * 0.68)).join(', ')})`;
 };
 
-/** Front card – dark overlay design with a full-card uploaded image. */
+/** Front card – keeps uploaded artwork clear while preserving readable text. */
 export const VoucherCardFront = React.forwardRef(
   ({ cardBgColor, cardImage, productData, companyLogo, companyName, textInverted, gradientColors }, ref) => {
     const brandName = companyName || productData?.companyName || productData?.brandName || 'Your Company';
@@ -61,9 +61,18 @@ export const VoucherCardFront = React.forwardRef(
           fontFamily: 'Arial, sans-serif',
         }}
       >
-        {imageSrc && <img src={imageSrc} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: 0.5 }} />}
-        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(115deg, rgba(13,16,14,0.52), rgba(8,15,24,0.42))' }} />
-        <div className="absolute left-6 top-5 z-10 flex h-[42px] items-center gap-3">
+        {imageSrc && <img src={imageSrc} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: 'transparent',
+          }}
+        />
+        <div
+          className="absolute left-5 top-4 z-10 flex min-h-[50px] max-w-[calc(100%-40px)] items-center gap-3 rounded-full px-2.5 py-1"
+          style={{ background: 'transparent' }}
+        >
           <div className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[#111827] shadow-sm">
             <span className="absolute text-[12px] font-bold">{brandInitials}</span>
             {companyLogo && <img src={companyLogo} alt={`${brandName} logo`} className="relative block h-full w-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }} />}
@@ -72,8 +81,8 @@ export const VoucherCardFront = React.forwardRef(
         </div>
         <div className="absolute bottom-[25px] left-6 z-10 flex max-w-[calc(100%-48px)] flex-col items-start">
           <div aria-hidden="true" className="mb-3 h-[4px] w-[48px] rounded-full" style={{ backgroundColor: accentColor }} />
-          <p className="mb-1 truncate text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: primaryTextColor }}>{voucherHeadingLead} {voucherHeadingDetail}</p>
-          <p className="max-w-full truncate text-[38px] font-bold leading-none tracking-[-0.04em]" style={{ color: primaryTextColor }}>{productData?.productName || 'Gift Card'}</p>
+          <p className="mb-1 truncate text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: primaryTextColor, textShadow: imageSrc ? '0 1px 4px rgba(0,0,0,0.9)' : 'none' }}>{voucherHeadingLead} {voucherHeadingDetail}</p>
+          <p className="max-w-full truncate text-[38px] font-bold leading-none tracking-[-0.04em]" style={{ color: primaryTextColor, textShadow: imageSrc ? '0 2px 6px rgba(0,0,0,0.9)' : 'none' }}>{productData?.productName || 'Gift Card'}</p>
         </div>
       </div>
     );
