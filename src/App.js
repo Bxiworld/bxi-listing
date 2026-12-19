@@ -62,14 +62,14 @@ import VoucherGoLive from './pages/Vouchers/VoucherGoLive';
 
 // Product Categories
 const productCategories = [
-  'textile', 'electronics', 'fmcg', 'officesupply',
+  'textile', 'electronics', 'realestate', 'fmcg', 'officesupply',
   'lifestyle', 'mobility', 'restaurant', 'others',
   'mediaonline', 'mediaoffline'
 ];
 
 // Voucher Categories
 const voucherCategories = [
-  'electronicsVoucher', 'fmcgVoucher', 'mobilityVoucher', 'officesupplyVoucher',
+  'electronicsVoucher', 'realestateVoucher', 'fmcgVoucher', 'mobilityVoucher', 'officesupplyVoucher',
   'eeVoucher', 'textileVoucher', 'lifestyleVoucher', 'airlineVoucher',
   'qsrVoucher', 'hotelsVoucher', 'otherVoucher'
 ];
@@ -642,6 +642,7 @@ function App() {
               <Route path="/allvoucherpreview/:id" element={<ProductPreview />} />
               <Route path="/specificvoucherpreview/:id" element={<ProductPreview />} />
               <Route path="/electronicsproductpreview/:id" element={<ProductPreview />} />
+              <Route path="/realestateproductpreview/:id" element={<ProductPreview />} />
               <Route path="/RestaurantProductPreview/:id" element={<ProductPreview />} />
               <Route path="/fmcgproductpreview/:id" element={<ProductPreview />} />
               <Route path="/mediaonlineproductpreview/:id" element={<ProductPreview />} />

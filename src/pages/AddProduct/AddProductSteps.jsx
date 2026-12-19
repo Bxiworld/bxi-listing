@@ -97,6 +97,20 @@ import {
   validateVariantsShareSameHsn,
 } from "../../utils/hsnValidation";
 import { useAuthUser } from "../../hooks/useAuthUser";
+import {
+  RealEstateGeneralFields,
+  RealEstateProductFields,
+  RealEstateTechFields,
+} from "../../components/realestate/RealEstateFields";
+import {
+  classifyRealEstateListing,
+  mergePlaceTags,
+  normalizeRealEstateDetails,
+  serializeRealEstateDetails,
+  subtypesForListing,
+  validateRealEstateGeneral,
+  validateRealEstateProduct,
+} from "../../components/realestate/realEstateOptions";
 
 /** Label for dimension option buttons: keeps values as-is for form state, splits camelCase for display. */
 function formatSizeOptionButtonLabel(opt) {
@@ -301,6 +315,10 @@ export const GeneralInformation = ({ category }) => {
   const [genderCategoryData, setGenderCategoryData] = useState([]);
   const [selectedGenderId, setSelectedGenderId] = useState(null);
   const [selectedGender, setSelectedGender] = useState("Unisex");
+  const [realEstateDetails, setRealEstateDetails] = useState(() =>
+    normalizeRealEstateDetails(),
+  );
+  const isRealEstate = category === "realestate";
 
   const giConfig = getGeneralInfoConfig(category);
   const valSchema = getValidationSchema(category, "generalInfo");
@@ -387,6 +405,9 @@ export const GeneralInformation = ({ category }) => {
           if (category !== "airlineVoucher" && subStr) {
             setValue("subcategory", subStr, { shouldDirty: false });
           }
+        }
+        if (category === "realestate") {
+          setRealEstateDetails(normalizeRealEstateDetails(data.RealEstateDetails));
         }
       } catch {
         toast.error("Failed to load product details.");
@@ -666,6 +687,17 @@ export const GeneralInformation = ({ category }) => {
       const subcategoryName =
         subcategoryOptions.find((o) => o.value === normalizedSubcategory)
           ?.label || normalizedSubcategory;
+      if (category === "realestate") {
+        const propertyMessage = validateRealEstateGeneral(
+          realEstateDetails,
+          subcategoryName,
+        );
+        if (propertyMessage) {
+          toast.error(propertyMessage);
+          setIsSubmitting(false);
+          return;
+        }
+      }
       const airlineSubcategoryValue =
         PRODUCT_TYPE_BY_CATEGORY[category] || "Airline Tickets";
 
@@ -725,6 +757,9 @@ export const GeneralInformation = ({ category }) => {
             ? data.hasRegistrationProcess
             : undefined,
           HotelStars: giConfig.hasStarRating ? data.HotelStars : undefined,
+          ...(category === "realestate" && {
+            RealEstateDetails: serializeRealEstateDetails(realEstateDetails),
+          }),
         };
         // bxi-dashboard GeneralInfoTemplate: VoucherType from localStorage (Offer Specific | Value Voucher / Gift Cards )
         if (isVoucherCategory && typeof localStorage !== "undefined") {
@@ -1023,16 +1058,35 @@ export const GeneralInformation = ({ category }) => {
                       <Label htmlFor="subcategory">
                         {isVoucherCategory
                           ? "Voucher Subcategory"
-                          : "Subcategory"}{" "}
+                          : isRealEstate
+                            ? "Property Subcategory"
+                            : "Subcategory"}{" "}
                         <span className="text-red-500">*</span>
                       </Label>
                       <Select
                         value={selectedSubcategory || ""}
-                        onValueChange={(value) =>
+                        onValueChange={(value) => {
                           setValue("subcategory", value, {
                             shouldValidate: true,
-                          })
-                        }
+                          });
+                          if (isRealEstate) {
+                            const nextLabel =
+                              subcategoryOptions.find(
+                                (option) => option.value === value,
+                              )?.label || "";
+                            const allowed = subtypesForListing(nextLabel);
+                            const nextKind = classifyRealEstateListing(nextLabel);
+                            setRealEstateDetails((prev) => ({
+                              ...prev,
+                              propertySubtype: allowed.includes(
+                                prev.propertySubtype,
+                              )
+                                ? prev.propertySubtype
+                                : "",
+                              bhk: nextKind.isResidential ? prev.bhk : "",
+                            }));
+                          }
+                        }}
                       >
                         <SelectTrigger
                           id="subcategory"
@@ -1042,7 +1096,9 @@ export const GeneralInformation = ({ category }) => {
                             placeholder={
                               subcategoriesLoading
                                 ? "Loading subcategories..."
-                                : "Select subcategory"
+                                : isRealEstate
+                                  ? "Select property subcategory"
+                                  : "Select subcategory"
                             }
                           />
                         </SelectTrigger>
@@ -1071,10 +1127,25 @@ export const GeneralInformation = ({ category }) => {
                     </>
                   )}
                 </div>
+                {isRealEstate && (
+                  <RealEstateGeneralFields
+                    subcategoryLabel={
+                      subcategoryOptions.find(
+                        (option) => option.value === selectedSubcategory,
+                      )?.label || ""
+                    }
+                    details={realEstateDetails}
+                    onChange={setRealEstateDetails}
+                  />
+                )}
                 {/* Product Name – validation from getValidationSchema (bxi parity) */}
                 <div className="space-y-2">
                   <Label htmlFor="productName">
-                    {isVoucherCategory ? "Voucher Name" : "Product Name"}{" "}
+                    {isVoucherCategory
+                      ? "Voucher Name"
+                      : isRealEstate
+                        ? "Property Name"
+                        : "Product Name"}{" "}
                     <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -1082,7 +1153,9 @@ export const GeneralInformation = ({ category }) => {
                     placeholder={
                       isVoucherCategory
                         ? "Enter Voucher Name"
-                        : "Enter Product Name"
+                        : isRealEstate
+                          ? "Enter Property Name"
+                          : "Enter Product Name"
                     }
                     {...register(
                       "productName",
@@ -1124,11 +1197,13 @@ export const GeneralInformation = ({ category }) => {
 
                 {/* Subtitle – shown when config.hasSubtitle; validation from getValidationSchema */}
                 {giConfig.hasSubtitle && (
-                  <div className="space-y-2 mt-4">
+                  <div className={cn("space-y-2", !isRealEstate && "mt-4")}>
                     <Label htmlFor="productSubtitle">
                       {isVoucherCategory
                         ? "Voucher Subtitle"
-                        : "Product Subtitle"}{" "}
+                        : isRealEstate
+                          ? "Property Subtitle"
+                          : "Product Subtitle"}{" "}
                       <span className="text-red-500">*</span>
                     </Label>
                     <Input
@@ -1136,7 +1211,9 @@ export const GeneralInformation = ({ category }) => {
                       placeholder={
                         isVoucherCategory
                           ? "Enter Voucher Subtitle"
-                          : "Enter Product Subtitle"
+                          : isRealEstate
+                            ? "Enter Property Subtitle"
+                            : "Enter Product Subtitle"
                       }
                       {...register(
                         "productSubtitle",
@@ -1191,7 +1268,11 @@ export const GeneralInformation = ({ category }) => {
                   </Label>
                   <Textarea
                     id="description"
-                    placeholder="Describe your product..."
+                    placeholder={
+                      isRealEstate
+                        ? "Describe your property..."
+                        : "Describe your product..."
+                    }
                     rows={5}
                     {...register(
                       "description",
@@ -1506,6 +1587,10 @@ export const ProductInfo = ({ category }) => {
   const [productData, setProductData] = useState(null);
   const descriptionRef = useRef(null);
   const isVoucherCategory = category?.endsWith?.("Voucher");
+  const isRealEstate = category === "realestate";
+  const [realEstateDetails, setRealEstateDetails] = useState(() =>
+    normalizeRealEstateDetails(),
+  );
   const voucherJourneyType = isVoucherCategory
     ? getVoucherJourneyTypeFromStorage()
     : null;
@@ -1660,7 +1745,7 @@ export const ProductInfo = ({ category }) => {
 
   const hasHsn = piConfig.commonFields?.includes?.("hsn") ?? true;
 
-  const hasSampleCheckbox = !isVoucherCategory;
+  const hasSampleCheckbox = !isVoucherCategory && !isRealEstate;
   const showSizeColumn =
     (!isVoucherCategory || hasSizeOptions) &&
     productsVariations.some((variation) =>
@@ -1675,7 +1760,9 @@ export const ProductInfo = ({ category }) => {
   const hasGenderInProductInfo = isVoucherCategory
     ? voucherPiConfig?.hasGender || false
     : ["lifestyle", "others", "lifestyleVoucher"].includes(category);
-  const hasFeatures = isVoucherCategory ? !!getFeatureEndpoint(category) : true;
+  const hasFeatures = isVoucherCategory
+    ? !!getFeatureEndpoint(category)
+    : !isRealEstate;
   const hasOtherCosts = true;
   const hasLocationDetails = !isVoucherCategory;
   const hasManufacturingDates = !isVoucherCategory;
@@ -1899,6 +1986,10 @@ export const ProductInfo = ({ category }) => {
 
   const handleAddVariation = () => {
     const d = getValues();
+    if (isRealEstate && editVariationIndex === null && productsVariations.length >= 1) {
+      toast.error("A property listing uses one price row");
+      return;
+    }
     const price = Number.parseFloat(String(d.price || 0).replace(/,/g, "")) || 0;
     const discountedPrice = shouldUseDiscountedPrice
       ? Number.parseFloat(String(d.discountedPrice || 0).replace(/,/g, "")) || 0
@@ -1919,7 +2010,7 @@ export const ProductInfo = ({ category }) => {
       toast.error("Discounted MRP is required and must be greater than 0");
       return;
     }
-    if (hasHsn) {
+    if (hasHsn && !(isRealEstate && !String(d.hsn || "").trim())) {
       const hsnCheck = validateListingHsn(d.hsn, hsnValidateOpts);
       if (!hsnCheck.ok) {
         toast.error(hsnCheck.message);
@@ -2011,8 +2102,8 @@ export const ProductInfo = ({ category }) => {
       toast.error("Discounted MRP cannot be greater than MRP");
       return;
     }
-    const minQty = Number.parseInt(d.minOrderQty, 10);
-    const maxQty = Number.parseInt(d.maxOrderQty, 10);
+    const minQty = isRealEstate ? 1 : Number.parseInt(d.minOrderQty, 10);
+    const maxQty = isRealEstate ? 1 : Number.parseInt(d.maxOrderQty, 10);
     if (!Number.isFinite(minQty) || minQty < 1) {
       toast.error("Minimum Order Quantity must be greater than 0");
       return;
@@ -2027,7 +2118,9 @@ export const ProductInfo = ({ category }) => {
       );
       return;
     }
-    const variantNameTrimmed = String(d.variantName ?? "").trim();
+    const variantNameTrimmed = isRealEstate
+      ? String(d.variantName || "Property").trim() || "Property"
+      : String(d.variantName ?? "").trim();
     if (!variantNameTrimmed) {
       toast.error("Variant name is required");
       return;
@@ -2074,11 +2167,14 @@ export const ProductInfo = ({ category }) => {
       ...(existingRow?._id ? { _id: existingRow._id } : {}),
       VariantName: variantNameTrimmed,
       PricePerUnit: price,
+      ...(isRealEstate ? { ProductQuantity: 1 } : {}),
       ...(shouldUseDiscountedPrice ? { DiscountedPrice: discountedPrice } : {}),
       MinOrderQuantity: minQty,
       MaxOrderQuantity: maxQty,
       GST: String(d.gst || "18"),
-      HSN: d.hsn || "",
+      ...(isRealEstate && !String(d.hsn || "").trim()
+        ? {}
+        : { HSN: d.hsn || "" }),
       ProductSize: productSize,
 
       ...(requiresProductId ? { ProductIdType: productIdTrimmed } : {}),
@@ -2466,6 +2562,9 @@ export const ProductInfo = ({ category }) => {
         setProductData(data);
 
         // Sync local states
+        if (data.RealEstateDetails) {
+          setRealEstateDetails(normalizeRealEstateDetails(data.RealEstateDetails));
+        }
         if (data.ProductFeatures && Array.isArray(data.ProductFeatures)) {
           setFeatureList(data.ProductFeatures);
         }
@@ -2679,7 +2778,7 @@ export const ProductInfo = ({ category }) => {
       toast.error('Please add at least one variation using "Proceed to Add"');
       return;
     }
-    if (hasHsn) {
+    if (hasHsn && !(isRealEstate && productsVariations.every((row) => !String(row?.HSN || "").trim()))) {
       const sharedCheck = validateVariantsShareSameHsn(productsVariations);
       if (!sharedCheck.ok) {
         toast.error(sharedCheck.message);
@@ -2754,6 +2853,17 @@ export const ProductInfo = ({ category }) => {
       );
       return;
     }
+    if (isRealEstate) {
+      const propertyMessage = validateRealEstateProduct(
+        realEstateDetails,
+        productData?.ProductSubCategoryName,
+        locationDetails,
+      );
+      if (propertyMessage) {
+        toast.error(propertyMessage);
+        return;
+      }
+    }
 
     setIsSubmitting(true);
     try {
@@ -2778,6 +2888,9 @@ export const ProductInfo = ({ category }) => {
         ...(hasFeatures && { ProductFeatures: featureList }),
         ...(hasOtherCosts && { OtherCost: otherCosts }),
         ...(hasLocationDetails && { LocationDetails: locationDetails }),
+        ...(isRealEstate && {
+          RealEstateDetails: serializeRealEstateDetails(realEstateDetails),
+        }),
         ...(isVoucherCategory && { ProductTags: tags }),
         ...(category === "airlineVoucher" && {
           fromLocation,
@@ -2913,6 +3026,13 @@ export const ProductInfo = ({ category }) => {
                 }}
                 className="space-y-6"
               >
+                {isRealEstate && (
+                  <RealEstateProductFields
+                    subcategoryLabel={productData?.ProductSubCategoryName || ""}
+                    details={realEstateDetails}
+                    onChange={setRealEstateDetails}
+                  />
+                )}
                 {/* Gender selection – for textile */}
                 {hasGenderInProductInfo && (
                   <div className="space-y-2">
@@ -3335,6 +3455,7 @@ export const ProductInfo = ({ category }) => {
                   </div>
                 )}
 
+                {!isRealEstate && (
                 <div className="space-y-2">
                   <Label htmlFor="variantName">
                     Variant Name <span className="text-red-500">*</span>
@@ -3357,6 +3478,7 @@ export const ProductInfo = ({ category }) => {
                   )}
                   <p className="text-xs text-gray-500"> Max 120 characters.</p>
                 </div>
+                )}
 
                 {/* HSN + GST (same row) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -3365,7 +3487,14 @@ export const ProductInfo = ({ category }) => {
                     <div className="space-y-2">
                       <div className="flex items-center gap-1">
                         <Label htmlFor="hsn">
-                          HSN <span className="text-red-500">*</span>
+                          HSN{" "}
+                          {isRealEstate ? (
+                            <span className="text-gray-400 font-normal">
+                              (optional)
+                            </span>
+                          ) : (
+                            <span className="text-red-500">*</span>
+                          )}
                         </Label>
                         <TooltipProvider>
                           <Tooltip open={hsnInfoOpen} onOpenChange={setHsnInfoOpen}>
@@ -3502,7 +3631,15 @@ export const ProductInfo = ({ category }) => {
                   <div className="space-y-2">
                     <div className="flex items-center gap-1">
                       <Label htmlFor="price">
-                        {isVoucherCategory ? "Price / Voucher" : "MRP"}{" "}
+                        {isRealEstate
+                          ? classifyRealEstateListing(
+                              productData?.ProductSubCategoryName,
+                            ).isSale
+                            ? "Expected price"
+                            : "Monthly rent"
+                          : isVoucherCategory
+                            ? "Price / Voucher"
+                            : "MRP"}{" "}
                         <span className="text-red-500">*</span>{" "}
                         {isVoucherCategory ? "" : "(Incl of GST)"}
                       </Label>
@@ -3544,7 +3681,14 @@ export const ProductInfo = ({ category }) => {
                     <div className="space-y-2">
                       <div className="flex items-center gap-1">
                         <Label htmlFor="discountedPrice">
-                          Discounted MRP <span className="text-red-500">*</span>
+                          {isRealEstate
+                            ? classifyRealEstateListing(
+                                productData?.ProductSubCategoryName,
+                              ).isSale
+                              ? "Offered price"
+                              : "Offered rent"
+                            : "Discounted MRP"}{" "}
+                          <span className="text-red-500">*</span>
                         </Label>
                         <TooltipProvider>
                           <Tooltip open={discountedMrpInfoOpen} onOpenChange={setDiscountedMrpInfoOpen}>
@@ -3585,6 +3729,7 @@ export const ProductInfo = ({ category }) => {
                 </div>
 
                 {/* Quantity */}
+                {!isRealEstate && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="minOrderQty">Minimum Order Quantity</Label>
@@ -3617,6 +3762,7 @@ export const ProductInfo = ({ category }) => {
                     )}
                   </div>
                 </div>
+                )}
 
                 {/* Sample provision */}
                 {hasSampleCheckbox && (
@@ -4197,7 +4343,7 @@ export const ProductInfo = ({ category }) => {
                     <Divider />
                     <div className="space-y-4 pt-4">
                       <h3 className="text-base font-semibold text-[#111827]">
-                        Product Pickup Location
+                        {isRealEstate ? "Property location" : "Product Pickup Location"}
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div className="space-y-2">
@@ -4272,7 +4418,11 @@ export const ProductInfo = ({ category }) => {
                           <Label>City</Label>
                           <Input
                             list="product-pickup-city-options"
-                            placeholder="City is filled from pincode"
+                            placeholder={
+                              locationDetails.state
+                                ? "Select or enter city"
+                                : "City is filled from pincode"
+                            }
                             value={locationDetails.city}
                             onChange={(e) =>
                               setLocationDetails((prev) => ({
@@ -4282,11 +4432,11 @@ export const ProductInfo = ({ category }) => {
                             }
                           />
                           <datalist id="product-pickup-city-options">
-                            {(Array.isArray(cityArray) ? cityArray : []).map(
-                              (city, index) => (
-                                <option key={`${city}-${index}`} value={city} />
-                              ),
-                            )}
+                            {(Array.isArray(cityArray) ? cityArray : [])
+                              .filter((city) => city && city !== "All cities")
+                              .map((city) => (
+                                <option key={city} value={city} />
+                              ))}
                           </datalist>
                         </div>
                         <div className="space-y-2 md:col-span-2">
@@ -4938,6 +5088,11 @@ export const TechInfo = ({ category }) => {
   const [productData, setProductData] = useState(null);
   const [tags, setTags] = useState([]);
   const [currentTag, setCurrentTag] = useState("");
+  const [amenityOptions, setAmenityOptions] = useState([]);
+  const [realEstateDetails, setRealEstateDetails] = useState(() =>
+    normalizeRealEstateDetails(),
+  );
+  const isRealEstate = category === "realestate";
 
   const { prev: prevPath, next: nextPath } = getPrevNextStepPaths(
     category,
@@ -4975,8 +5130,9 @@ export const TechInfo = ({ category }) => {
         const raw = res?.data ?? res;
         const data = raw?.body ?? raw?.data ?? raw;
         setProductData(data);
-
-        // Pre-fill if data exists
+        if (category === "realestate") {
+          setRealEstateDetails(normalizeRealEstateDetails(data?.RealEstateDetails));
+        }
         const techInfo = data?.ProductTechInfo || {};
         if (techInfo) {
           if (techInfo.Warranty != null)
@@ -5010,7 +5166,35 @@ export const TechInfo = ({ category }) => {
       }
     };
     void fetchProduct();
-  }, [id, setValue]);
+  }, [id, setValue, category]);
+
+  useEffect(() => {
+    if (!isRealEstate) return;
+    let cancelled = false;
+    const loadAmenities = async () => {
+      try {
+        const endpoint = getFeatureEndpoint("realestate");
+        const res = await api.get(endpoint);
+        const root = res?.data?.data ?? res?.data?.body ?? res?.data;
+        const list = Array.isArray(root) ? root : [];
+        const kind = classifyRealEstateListing(
+          productData?.ProductSubCategoryName,
+        );
+        const want = kind.isLand ? "land" : "built";
+        const names = list
+          .filter((item) => (item?.AppliesTo || "built") === want)
+          .map((item) => item?.RealEstateFeature)
+          .filter(Boolean);
+        if (!cancelled) setAmenityOptions(names);
+      } catch {
+        if (!cancelled) setAmenityOptions([]);
+      }
+    };
+    void loadAmenities();
+    return () => {
+      cancelled = true;
+    };
+  }, [isRealEstate, productData?.ProductSubCategoryName]);
 
   const onSubmit = async (data) => {
     if (!id) {
@@ -5021,9 +5205,27 @@ export const TechInfo = ({ category }) => {
       toast.error("Please add at least one tag");
       return;
     }
+    if (isRealEstate && (!realEstateDetails.amenities || realEstateDetails.amenities.length < 1)) {
+      toast.error("Select at least one amenity");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const payload = {
+      const mergedTags = isRealEstate
+        ? mergePlaceTags(tags, realEstateDetails)
+        : tags;
+      const payload = isRealEstate
+        ? {
+            _id: id,
+            ProductUploadStatus: "technicalinformation",
+            RealEstateDetails: serializeRealEstateDetails(realEstateDetails),
+            ProductTechInfo: {
+              ...(productData?.ProductTechInfo || {}),
+              Tags: mergedTags,
+              ProductUploadStatus: "technicalinformation",
+            },
+          }
+        : {
         _id: id,
         // Save the last completed step as "Technical Information" so "Edit" routes correctly.
         ProductUploadStatus: "technicalinformation",
@@ -5105,6 +5307,15 @@ export const TechInfo = ({ category }) => {
               </h2>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                {isRealEstate ? (
+                  <RealEstateTechFields
+                    subcategoryLabel={productData?.ProductSubCategoryName || ""}
+                    details={realEstateDetails}
+                    onChange={setRealEstateDetails}
+                    amenityOptions={amenityOptions}
+                  />
+                ) : (
+                <>
                 {/* Warranty & Guarantee */}
                 <div className="space-y-4">
                   <h3 className="text-base font-semibold text-[#111827]">
@@ -5278,6 +5489,8 @@ export const TechInfo = ({ category }) => {
                     </p>
                   )}
                 </div>
+                </>
+                )}
 
                 {/* Tags (min 1) */}
                 <div className="space-y-3 pt-4 border-t border-[#E5E8EB]">
@@ -5365,20 +5578,22 @@ export const TechInfo = ({ category }) => {
                     type="submit"
                     disabled={
                       isSubmitting ||
-                      watch("warrantyValue") === "" ||
-                      watch("warrantyValue") === undefined ||
-                      watch("warrantyValue") === null ||
-                      Number.isNaN(Number(watch("warrantyValue"))) ||
-                      Number(watch("warrantyValue")) < 0 ||
-                      watch("guaranteeValue") === "" ||
-                      watch("guaranteeValue") === undefined ||
-                      watch("guaranteeValue") === null ||
-                      Number.isNaN(Number(watch("guaranteeValue"))) ||
-                      Number(watch("guaranteeValue")) < 0 ||
-                      !watch("weightBeforePacking") ||
-                      !watch("packagingInstructions")?.trim() ||
-                      !watch("usageInstructions")?.trim() ||
-                      tags.length < 1
+                      tags.length < 1 ||
+                      (isRealEstate
+                        ? !realEstateDetails.amenities?.length
+                        : watch("warrantyValue") === "" ||
+                          watch("warrantyValue") === undefined ||
+                          watch("warrantyValue") === null ||
+                          Number.isNaN(Number(watch("warrantyValue"))) ||
+                          Number(watch("warrantyValue")) < 0 ||
+                          watch("guaranteeValue") === "" ||
+                          watch("guaranteeValue") === undefined ||
+                          watch("guaranteeValue") === null ||
+                          Number.isNaN(Number(watch("guaranteeValue"))) ||
+                          Number(watch("guaranteeValue")) < 0 ||
+                          !watch("weightBeforePacking") ||
+                          !watch("packagingInstructions")?.trim() ||
+                          !watch("usageInstructions")?.trim())
                     }
                     className="bg-[#C64091] hover:bg-[#A03375]"
                     data-testid="btn-save-next"
