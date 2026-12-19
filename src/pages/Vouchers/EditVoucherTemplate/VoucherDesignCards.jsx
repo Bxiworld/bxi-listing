@@ -42,7 +42,6 @@ export const VoucherCardFront = React.forwardRef(
           ? ['Gift', 'Card']
           : normalizedVoucherType.split(/\s+/);
     const voucherHeadingDetail = voucherHeadingRest.join(' ') || 'Specific';
-    const brandInitials = brandName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'ID';
     const primaryTextColor = textInverted ? '#fff' : '#000';
     const accentColor = getAccentColor(cardBgColor);
     const imageSrc = typeof cardImage === 'string' ? cardImage : cardImage?.preview;
@@ -73,9 +72,8 @@ export const VoucherCardFront = React.forwardRef(
           className="absolute left-5 top-4 z-10 flex min-h-[50px] max-w-[calc(100%-40px)] items-center gap-3 rounded-full px-2.5 py-1"
           style={{ background: 'transparent' }}
         >
-          <div className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[#111827] shadow-sm">
-            <span className="absolute text-[12px] font-bold">{brandInitials}</span>
-            {companyLogo && <img src={companyLogo} alt={`${brandName} logo`} className="relative block h-full w-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }} />}
+          <div className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full">
+            {companyLogo && <img src={companyLogo} alt={`${brandName} logo`} className="relative block h-full w-full rounded-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }} />}
           </div>
           <p className="max-w-[330px] truncate text-[14px] font-bold uppercase" style={{ color: primaryTextColor }}>{brandName}</p>
         </div>

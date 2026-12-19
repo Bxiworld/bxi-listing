@@ -181,7 +181,6 @@ export default function SellerHub() {
   const dispatch = useDispatch();
   useListingEntryContext();
   const {
-    company,
     companyType: companyTypeName,
     companyAvatar,
     isAdmin,
@@ -776,7 +775,6 @@ export default function SellerHub() {
                 key={product._id}
                 product={product}
                 companyAvatar={companyAvatar}
-                companyName={company?.CompanyName || company?.companyName || ''}
                 companyType={companyType}
                 tabType={activeTab}
                 pendingAdminChange={pendingAdminChangeByProductId[String(product?._id)]}

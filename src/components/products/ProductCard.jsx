@@ -44,7 +44,6 @@ const isDelistedListingStatus = (uploadStatus) =>
 export const ProductCard = ({
   product,
   companyAvatar,
-  companyName = '',
   companyType = 'Others',
   onDelete,
   onRelist,
@@ -68,10 +67,6 @@ export const ProductCard = ({
   } = product || {};
 
   const voucherRow = isVoucherListing(product);
-  const companyNameParts = String(companyName).trim().split(/\s+/).filter(Boolean);
-  const companyInitials = companyNameParts.length > 1
-    ? `${companyNameParts[0][0]}${companyNameParts[companyNameParts.length - 1][0]}`.toUpperCase()
-    : (companyNameParts[0]?.slice(0, 2) || '').toUpperCase();
   // Prefer voucher artwork on voucher rows when both image fields are present.
   const imageUrl = voucherRow
     ? VoucherImages?.[0]?.url || ProductImages?.[0]?.url || defaultImage
@@ -151,15 +146,12 @@ export const ProductCard = ({
             e.target.src = defaultImage;
           }}
         />
-        {voucherRow && companyName && (
-          <div className="absolute left-[5%] top-[6.5%] z-10 flex max-w-[85%] items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#111827] shadow-sm">
-              {companyInitials}
-            </div>
-            <span className="truncate text-xs font-bold uppercase text-white drop-shadow-md">
-              {companyName}
-            </span>
-          </div>
+        {voucherRow && companyAvatar && (
+          <img
+            src={companyAvatar}
+            alt="Company logo"
+            className="absolute left-[5%] top-[6.5%] z-10 aspect-square w-[8.5%] rounded-full object-contain"
+          />
         )}
         {voucherRow && (
           <div className="absolute right-3 top-3">

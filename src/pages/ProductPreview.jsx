@@ -1032,9 +1032,7 @@ export default function ProductPreview() {
                                 width: "8.5%",
                                 aspectRatio: "1",
                                 borderRadius: "50%",
-                                objectFit: "cover",
-                                bgcolor: "#fff",
-                                boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
+                                objectFit: "contain",
                               }}
                             />
                           )}
