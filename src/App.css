@@ -1025,12 +1025,14 @@
 /* Admin All Categories Page */
 .admin-categories-bg {
   position: relative;
-  height: 93vh;      
+  height: calc(100vh - 65px);
   width: 100%;
-  overflow: hidden; 
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
+  box-sizing: border-box;
 }
 
 /* Background layer */
@@ -1057,11 +1059,12 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 100%;
-  overflow: hidden; 
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .admin-categories-header {
@@ -1170,6 +1173,12 @@
   font-size: 14px;
   font-weight: 600;
   color: #111827;
+}
+
+@media (max-width: 639px) {
+  .admin-categories-bg {
+    height: calc(100vh - 57px);
+  }
 }
 
 @media (max-width: 1024px) {

@@ -30,8 +30,7 @@ const getAccentColor = color => {
 
 /** Front card – keeps uploaded artwork clear while preserving readable text. */
 export const VoucherCardFront = React.forwardRef(
-  ({ cardBgColor, cardImage, productData, companyLogo, companyName, textInverted, gradientColors }, ref) => {
-    const brandName = companyName || productData?.companyName || productData?.brandName || 'Your Company';
+  ({ cardBgColor, cardImage, productData, textInverted, gradientColors }, ref) => {
     const rawVoucherType = (productData?.voucherType || 'Offer Specific').trim();
     const normalizedVoucherType = rawVoucherType.replace(/\s+voucher$/i, '').trim();
     const [voucherHeadingLead, ...voucherHeadingRest] = /^offer\s+/i.test(normalizedVoucherType)
@@ -68,19 +67,10 @@ export const VoucherCardFront = React.forwardRef(
             background: 'transparent',
           }}
         />
-        <div
-          className="absolute left-5 top-4 z-10 flex min-h-[50px] max-w-[calc(100%-40px)] items-center gap-3 rounded-full px-2.5 py-1"
-          style={{ background: 'transparent' }}
-        >
-          <div className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full">
-            {companyLogo && <img src={companyLogo} alt={`${brandName} logo`} className="relative block h-full w-full rounded-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }} />}
-          </div>
-          <p className="max-w-[330px] truncate text-[14px] font-bold uppercase" style={{ color: primaryTextColor }}>{brandName}</p>
-        </div>
-        <div className="absolute bottom-[25px] left-6 z-10 flex max-w-[calc(100%-48px)] flex-col items-start">
+        <div className="absolute bottom-[30px] left-6 z-10 flex max-w-[calc(100%-48px)] flex-col items-start">
           <div aria-hidden="true" className="mb-3 h-[4px] w-[48px] rounded-full" style={{ backgroundColor: accentColor }} />
           <p className="mb-1 truncate text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: primaryTextColor, textShadow: imageSrc ? '0 1px 4px rgba(0,0,0,0.9)' : 'none' }}>{voucherHeadingLead} {voucherHeadingDetail}</p>
-          <p className="max-w-full truncate text-[38px] font-bold leading-none tracking-[-0.04em]" style={{ color: primaryTextColor, textShadow: imageSrc ? '0 2px 6px rgba(0,0,0,0.9)' : 'none' }}>{productData?.productName || 'Gift Card'}</p>
+          <p className="max-w-full truncate text-[38px] font-bold leading-[1.15] tracking-[-0.04em]" style={{ color: primaryTextColor, textShadow: imageSrc ? '0 2px 6px rgba(0,0,0,0.9)' : 'none' }}>{productData?.productName || 'Gift Card'}</p>
         </div>
       </div>
     );

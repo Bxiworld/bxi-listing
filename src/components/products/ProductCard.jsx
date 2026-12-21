@@ -43,7 +43,6 @@ const isDelistedListingStatus = (uploadStatus) =>
 
 export const ProductCard = ({
   product,
-  companyAvatar,
   companyType = 'Others',
   onDelete,
   onRelist,
@@ -146,13 +145,6 @@ export const ProductCard = ({
             e.target.src = defaultImage;
           }}
         />
-        {voucherRow && companyAvatar && (
-          <img
-            src={companyAvatar}
-            alt="Company logo"
-            className="absolute left-[5%] top-[6.5%] z-10 aspect-square w-[8.5%] rounded-full object-contain"
-          />
-        )}
         {voucherRow && (
           <div className="absolute right-3 top-3">
             <Badge className="bg-[#C64091] text-white text-xs">

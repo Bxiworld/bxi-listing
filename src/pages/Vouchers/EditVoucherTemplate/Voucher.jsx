@@ -37,7 +37,6 @@ import TemplateCustomOptions from './TemplateCustomOptions';
 import EditVoucherForm from './EditVoucherForm';
 import EditIcon from '@mui/icons-material/Edit';
 import * as htmlToImage from 'html-to-image';
-import { useAuthUser } from '../../../hooks/useAuthUser';
 
 function dataUrlToBlob(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return null;
@@ -71,7 +70,7 @@ function getImageExportErrorMessage(error) {
     return `An image could not be embedded in the voucher (${error.target?.src || error.currentTarget?.src}).`;
   }
   if (error?.isTrusted) {
-    return 'A voucher image could not be embedded. Check that the uploaded image and company logo have finished loading, then try again.';
+    return 'A voucher image could not be embedded. Check that the uploaded image has finished loading, then try again.';
   }
   if (error != null) {
     try {
@@ -181,7 +180,6 @@ async function uploadVoucherImages(frontData, additionalImages = []) {
 
 const VoucherCard = ({ category: flowCategory }) => {
   useScrollToTopOnPathname();
-  const { company, companyAvatar } = useAuthUser();
   let id;
   id = useParams().id;
   const navigate = useNavigate();
@@ -825,8 +823,6 @@ const VoucherCard = ({ category: flowCategory }) => {
                           category={category ? category : 0}
                           templateId='Template1'
                           productData={productData}
-                          companyLogo={companyAvatar}
-                          companyName={company?.CompanyName || company?.companyName}
                           textInverted={checked}
                           iconInverted={invertIconChecked}
                           myRefBack={myRefBack}

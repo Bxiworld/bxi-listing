@@ -615,7 +615,7 @@ export default function ProductPreview() {
   const sizeChartFullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const navigate = useNavigate();
   const { id } = useParams();
-  const { isAdmin, companyAvatar } = useAuthUser();
+  const { isAdmin } = useAuthUser();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -1020,22 +1020,6 @@ export default function ProductPreview() {
                             backgroundRepeat: "no-repeat",
                           }}
                         >
-                          {carouselIndex === 0 && companyAvatar && (
-                            <Box
-                              component="img"
-                              src={companyAvatar}
-                              alt="Company logo"
-                              sx={{
-                                position: "absolute",
-                                left: "5%",
-                                top: "6.5%",
-                                width: "8.5%",
-                                aspectRatio: "1",
-                                borderRadius: "50%",
-                                objectFit: "contain",
-                              }}
-                            />
-                          )}
                         </Box>
                       </Box>
                     ) : (
