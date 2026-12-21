@@ -43,7 +43,6 @@ const isDelistedListingStatus = (uploadStatus) =>
 
 export const ProductCard = ({
   product,
-  companyAvatar,
   companyType = 'Others',
   onDelete,
   onRelist,
@@ -141,17 +140,11 @@ export const ProductCard = ({
           src={imageUrl}
           alt={ProductName || 'Product'}
           className="product-card-image group-hover:scale-105 transition-transform duration-300"
+          style={{ objectPosition: voucherRow ? 'center bottom' : 'center' }}
           onError={(e) => {
             e.target.src = defaultImage;
           }}
         />
-        {voucherRow && companyAvatar && (
-          <img
-            src={companyAvatar}
-            alt="Company logo"
-            className="absolute left-[5%] top-[6.5%] z-10 aspect-square w-[9%] rounded-full bg-white object-cover shadow-sm"
-          />
-        )}
         {voucherRow && (
           <div className="absolute right-3 top-3">
             <Badge className="bg-[#C64091] text-white text-xs">
