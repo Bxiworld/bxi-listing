@@ -33,6 +33,7 @@ import {
   buildOfflineResolvedOptionsFromListing,
   filterFlatRowsForOfflineMediaCategory,
 } from '../../utils/mediaSubcategoryListing';
+import { getMediaJourney } from '../../constants/mediaMapping';
 import { Stepper } from '../AddProduct/AddProductSteps';
 
 /** Utility function to count letters/characters in a string */
@@ -76,25 +77,29 @@ export default function MediaOfflineGeneralInfo() {
   const [subcategories, setSubcategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [productData, setProductData] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [resolvedStaticOptions, setResolvedStaticOptions] = useState([]);
   const [productNameLetters, setProductNameLetters] = useState(0);
   const [productSubtitleLetters, setProductSubtitleLetters] = useState(0);
   const [descriptionLetters, setDescriptionLetters] = useState(0);
 
-  // Get journey and media category from URL params or storage
-  const journey = useMemo(() => {
-    return searchParams.get('journey') ||
-      sessionStorage.getItem('mediaJourney') ||
-      localStorage.getItem('mediaJourney') ||
-      '';
-  }, [searchParams]);
-
+  // A saved listing decides its own media category. Storage holds the last one
+  // that was opened, so it only helps a new listing.
   const mediaCategory = useMemo(() => {
-    return searchParams.get('mediaCategory') ||
+    return productData?.mediaCategory ||
+      searchParams.get('mediaCategory') ||
       sessionStorage.getItem('mediaCategory') ||
       localStorage.getItem('mediaCategory') ||
       '';
-  }, [searchParams]);
+  }, [searchParams, productData?.mediaCategory]);
+
+  const journey = useMemo(() => {
+    return getMediaJourney(mediaCategory) ||
+      searchParams.get('journey') ||
+      sessionStorage.getItem('mediaJourney') ||
+      localStorage.getItem('mediaJourney') ||
+      '';
+  }, [searchParams, mediaCategory]);
 
   const staticSubcategories = useMemo(
     () => getMediaSubcategories(mediaCategory),
@@ -208,7 +213,7 @@ export default function MediaOfflineGeneralInfo() {
           }
         }
       } catch (error) {
-        console.error('Error fetching product:', error);
+        setLoadFailed(true);
       }
     };
     void fetchProduct();
@@ -344,10 +349,16 @@ export default function MediaOfflineGeneralInfo() {
     }
   };
 
-  if (loading) {
+  // Saving before the listing is here could overwrite it with another media type.
+  const isWaitingForListing = Boolean(id || location?.state?.id) && !productData;
+  if (loading || isWaitingForListing) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] py-8 flex items-center justify-center">
-        <div className="text-center">Loading...</div>
+        <div className="text-center">
+          {loadFailed
+            ? 'We could not load this listing. Please refresh the page.'
+            : 'Loading...'}
+        </div>
       </div>
     );
   }

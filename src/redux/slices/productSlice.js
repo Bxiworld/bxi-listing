@@ -2,62 +2,29 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { productApi } from '../../utils/api';
 import { getApiErrorMessage } from '../../utils/apiError';
 
+const emptyTab = () => ({
+  data: [],
+  // All listings of the tab, whatever is being searched
+  totalProducts: 0,
+  // Listings that match the current search
+  matchCount: 0,
+  totalPages: 0,
+  currentPage: 1,
+  loading: false,
+  error: null,
+  // The latest page request, so that a slow older answer cannot replace it
+  requestId: null,
+});
+
 // Initial state
 const initialState = {
-  // Live products
-  liveProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
-  // Draft products
-  draftProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
-  // All products
-  allProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
-  // Rejected products
-  rejectedProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
-  // Delisted products
-  delistProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
-  // Pending (Admin Review) products
-  pendingProducts: {
-    data: [],
-    totalProducts: 0,
-    totalPages: 0,
-    currentPage: 1,
-    loading: false,
-    error: null,
-  },
+  liveProducts: emptyTab(),
+  draftProducts: emptyTab(),
+  allProducts: emptyTab(),
+  rejectedProducts: emptyTab(),
+  delistProducts: emptyTab(),
+  // Admin Review
+  pendingProducts: emptyTab(),
   // Single product
   currentProduct: {
     data: null,
@@ -76,107 +43,56 @@ const initialState = {
 };
 
 // Async thunks
-export const fetchLiveProducts = createAsyncThunk(
-  'products/fetchLive',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getLiveProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch live products'));
+/** `countOnly` refreshes the number on a tab without loading its listings. */
+const createTabThunk = (name, fetcher, label) =>
+  createAsyncThunk(
+    `products/fetch${name}`,
+    async ({ page = 1, type = '', search = '', countOnly = false }, { rejectWithValue }) => {
+      try {
+        const response = await fetcher({ page, type, search, limit: countOnly ? 1 : undefined });
+        return {
+          products: response.data?.products || response.data?.product || [],
+          totalProducts: response.data?.totalProducts || 0,
+          totalPages: response.data?.totalPages || 0,
+          currentPage: page,
+        };
+      } catch (error) {
+        return rejectWithValue(getApiErrorMessage(error, `Failed to fetch ${label} products`));
+      }
     }
-  }
-);
+  );
 
-export const fetchDraftProducts = createAsyncThunk(
-  'products/fetchDraft',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getDraftProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch draft products'));
-    }
-  }
-);
+export const fetchLiveProducts = createTabThunk('Live', productApi.getLiveProducts, 'live');
+export const fetchDraftProducts = createTabThunk('Draft', productApi.getDraftProducts, 'draft');
+export const fetchAllProducts = createTabThunk('All', productApi.getAllProducts, 'all');
+export const fetchRejectedProducts = createTabThunk('Rejected', productApi.getRejectedProducts, 'rejected');
+export const fetchDelistProducts = createTabThunk('Delist', productApi.getDelistProducts, 'delist');
+export const fetchPendingProducts = createTabThunk('Pending', productApi.getPendingProducts, 'pending');
 
-export const fetchAllProducts = createAsyncThunk(
-  'products/fetchAll',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getAllProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch all products'));
-    }
-  }
-);
-
-export const fetchRejectedProducts = createAsyncThunk(
-  'products/fetchRejected',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getRejectedProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch rejected products'));
-    }
-  }
-);
-
-export const fetchDelistProducts = createAsyncThunk(
-  'products/fetchDelist',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getDelistProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch delist products'));
-    }
-  }
-);
-
-export const fetchPendingProducts = createAsyncThunk(
-  'products/fetchPending',
-  async ({ page = 1, type = '' }, { rejectWithValue }) => {
-    try {
-      const response = await productApi.getPendingProducts(page, type);
-      return {
-        products: response.data?.products || response.data?.product || [],
-        totalProducts: response.data?.totalProducts || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: page,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch pending products'));
-    }
-  }
-);
+const addTabCases = (builder, thunk, key) => {
+  builder
+    .addCase(thunk.pending, (state, { meta }) => {
+      if (meta.arg.countOnly) return;
+      state[key].loading = true;
+      state[key].error = null;
+      state[key].requestId = meta.requestId;
+    })
+    .addCase(thunk.fulfilled, (state, { payload, meta }) => {
+      const tab = state[key];
+      if (!meta.arg.search) tab.totalProducts = payload.totalProducts;
+      if (meta.arg.countOnly || tab.requestId !== meta.requestId) return;
+      tab.loading = false;
+      tab.data = payload.products;
+      tab.matchCount = payload.totalProducts;
+      tab.totalPages = payload.totalPages;
+      tab.currentPage = payload.currentPage;
+    })
+    .addCase(thunk.rejected, (state, { payload, meta }) => {
+      if (meta.arg.countOnly || state[key].requestId !== meta.requestId) return;
+      state[key].loading = false;
+      state[key].error = payload;
+    });
+};
 
 export const fetchProductById = createAsyncThunk(
   'products/fetchById',
@@ -313,103 +229,14 @@ const productSlice = createSlice({
     resetProductState: () => initialState,
   },
   extraReducers: (builder) => {
-    // Live products
+    addTabCases(builder, fetchLiveProducts, 'liveProducts');
+    addTabCases(builder, fetchDraftProducts, 'draftProducts');
+    addTabCases(builder, fetchAllProducts, 'allProducts');
+    addTabCases(builder, fetchRejectedProducts, 'rejectedProducts');
+    addTabCases(builder, fetchDelistProducts, 'delistProducts');
+    addTabCases(builder, fetchPendingProducts, 'pendingProducts');
+
     builder
-      .addCase(fetchLiveProducts.pending, (state) => {
-        state.liveProducts.loading = true;
-        state.liveProducts.error = null;
-      })
-      .addCase(fetchLiveProducts.fulfilled, (state, action) => {
-        state.liveProducts.loading = false;
-        state.liveProducts.data = action.payload.products;
-        state.liveProducts.totalProducts = action.payload.totalProducts;
-        state.liveProducts.totalPages = action.payload.totalPages;
-        state.liveProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchLiveProducts.rejected, (state, action) => {
-        state.liveProducts.loading = false;
-        state.liveProducts.error = action.payload;
-      })
-    // Draft products
-      .addCase(fetchDraftProducts.pending, (state) => {
-        state.draftProducts.loading = true;
-        state.draftProducts.error = null;
-      })
-      .addCase(fetchDraftProducts.fulfilled, (state, action) => {
-        state.draftProducts.loading = false;
-        state.draftProducts.data = action.payload.products;
-        state.draftProducts.totalProducts = action.payload.totalProducts;
-        state.draftProducts.totalPages = action.payload.totalPages;
-        state.draftProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchDraftProducts.rejected, (state, action) => {
-        state.draftProducts.loading = false;
-        state.draftProducts.error = action.payload;
-      })
-    // All products
-      .addCase(fetchAllProducts.pending, (state) => {
-        state.allProducts.loading = true;
-        state.allProducts.error = null;
-      })
-      .addCase(fetchAllProducts.fulfilled, (state, action) => {
-        state.allProducts.loading = false;
-        state.allProducts.data = action.payload.products;
-        state.allProducts.totalProducts = action.payload.totalProducts;
-        state.allProducts.totalPages = action.payload.totalPages;
-        state.allProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchAllProducts.rejected, (state, action) => {
-        state.allProducts.loading = false;
-        state.allProducts.error = action.payload;
-      })
-    // Rejected products
-      .addCase(fetchRejectedProducts.pending, (state) => {
-        state.rejectedProducts.loading = true;
-        state.rejectedProducts.error = null;
-      })
-      .addCase(fetchRejectedProducts.fulfilled, (state, action) => {
-        state.rejectedProducts.loading = false;
-        state.rejectedProducts.data = action.payload.products;
-        state.rejectedProducts.totalProducts = action.payload.totalProducts;
-        state.rejectedProducts.totalPages = action.payload.totalPages;
-        state.rejectedProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchRejectedProducts.rejected, (state, action) => {
-        state.rejectedProducts.loading = false;
-        state.rejectedProducts.error = action.payload;
-      })
-    // Delist products
-      .addCase(fetchDelistProducts.pending, (state) => {
-        state.delistProducts.loading = true;
-        state.delistProducts.error = null;
-      })
-      .addCase(fetchDelistProducts.fulfilled, (state, action) => {
-        state.delistProducts.loading = false;
-        state.delistProducts.data = action.payload.products;
-        state.delistProducts.totalProducts = action.payload.totalProducts;
-        state.delistProducts.totalPages = action.payload.totalPages;
-        state.delistProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchDelistProducts.rejected, (state, action) => {
-        state.delistProducts.loading = false;
-        state.delistProducts.error = action.payload;
-      })
-    // Pending products
-      .addCase(fetchPendingProducts.pending, (state) => {
-        state.pendingProducts.loading = true;
-        state.pendingProducts.error = null;
-      })
-      .addCase(fetchPendingProducts.fulfilled, (state, action) => {
-        state.pendingProducts.loading = false;
-        state.pendingProducts.data = action.payload.products;
-        state.pendingProducts.totalProducts = action.payload.totalProducts;
-        state.pendingProducts.totalPages = action.payload.totalPages;
-        state.pendingProducts.currentPage = action.payload.currentPage;
-      })
-      .addCase(fetchPendingProducts.rejected, (state, action) => {
-        state.pendingProducts.loading = false;
-        state.pendingProducts.error = action.payload;
-      })
     // Single product
       .addCase(fetchProductById.pending, (state) => {
         state.currentProduct.loading = true;

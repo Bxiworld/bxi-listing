@@ -171,35 +171,33 @@ api.interceptors.response.use(
 );
 
 // Product APIs (paths match BXI routes: product/*)
-const buildListingParams = (page = 1, type = '', limit) => {
-  const params = { page };
-  if (type && String(type).trim()) {
-    params.Type = type;
-  }
-  if (limit != null && Number(limit) > 0) {
-    params.limit = Number(limit);
-  }
+/** `summary` leaves out the long texts that a listing card never shows. */
+const buildListingParams = ({ page = 1, type = '', limit, search = '' } = {}) => {
+  const params = { page, summary: 1 };
+  if (String(type || '').trim()) params.Type = type;
+  if (Number(limit) > 0) params.limit = Number(limit);
+  if (String(search || '').trim()) params.search = String(search).trim();
   return { params };
 };
 
 export const productApi = {
-  getLiveProducts: (page = 1, type = '', limit) =>
-    api.get('product/get_product_bySellerCompanyId', buildListingParams(page, type, limit)),
+  getLiveProducts: (options) =>
+    api.get('product/get_product_bySellerCompanyId', buildListingParams(options)),
 
-  getDraftProducts: (page = 1, type = '', limit) =>
-    api.get('product/get_listed_draft_product', buildListingParams(page, type, limit)),
+  getDraftProducts: (options) =>
+    api.get('product/get_listed_draft_product', buildListingParams(options)),
 
-  getAllProducts: (page = 1, type = '', limit) =>
-    api.get('product/get_product_byCompanyId', buildListingParams(page, type, limit)),
+  getAllProducts: (options) =>
+    api.get('product/get_product_byCompanyId', buildListingParams(options)),
 
-  getRejectedProducts: (page = 1, type = '', limit) =>
-    api.get('product/GetListedRejectedProduct', buildListingParams(page, type, limit)),
+  getRejectedProducts: (options) =>
+    api.get('product/GetListedRejectedProduct', buildListingParams(options)),
 
-  getDelistProducts: (page = 1, type = '', limit) =>
-    api.get('product/GetListedDelistProduct', buildListingParams(page, type, limit)),
+  getDelistProducts: (options) =>
+    api.get('product/GetListedDelistProduct', buildListingParams(options)),
 
-  getPendingProducts: (page = 1, type = '', limit) =>
-    api.get('product/GetListedPendingProduct', buildListingParams(page, type, limit)),
+  getPendingProducts: (options) =>
+    api.get('product/GetListedPendingProduct', buildListingParams(options)),
 
   getProductById: (id) =>
     api.get(`product/get_product_byId/${id}`),

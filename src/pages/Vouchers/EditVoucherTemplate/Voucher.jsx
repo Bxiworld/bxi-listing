@@ -608,6 +608,9 @@ const VoucherCard = ({ category: flowCategory }) => {
           setListThisProductForUnitOfTime(productDetails.validityOfVoucherUnit);
           setProductData(productDetails);
         }
+      })
+      .catch(() => {
+        toast.error('We could not load this voucher. Please refresh the page.');
       });
   }
 
@@ -656,9 +659,13 @@ const VoucherCard = ({ category: flowCategory }) => {
         });
     }
   }, [dataUrlFront, isSubmitted]);
-  const styleTag = document.createElement('style');
-  styleTag.innerHTML = styles2;
-  document.head.appendChild(styleTag);
+  useEffect(() => {
+    const styleTag = document.createElement('style');
+    styleTag.innerHTML = styles2;
+    document.head.appendChild(styleTag);
+    return () => styleTag.remove();
+  }, []);
+
   const uploadTemplate = async () => {
     // First show the SweetAlert confirmation
     const result = await Swal.fire({
@@ -1059,7 +1066,7 @@ const VoucherCard = ({ category: flowCategory }) => {
                     <Button
                       variant="outlined"
                       type="button"
-                      onClick={() => navigate(`/${productCategory}/${productCategory === 'hotelsVoucher' ? 'hotelstechinfo' : 'vouchertechinfo'}/${id}`)}
+                      onClick={() => navigate(`/${flowCategory}/${flowCategory === 'hotelsVoucher' ? 'hotelstechinfo' : 'vouchertechinfo'}/${id}`)}
                       sx={{
                         minWidth: 120,
                         height: 40,

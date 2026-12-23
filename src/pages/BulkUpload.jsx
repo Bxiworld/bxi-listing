@@ -48,13 +48,8 @@ export default function BulkUpload({ category = 'textile' }) {
   const validateAndSetFile = (selectedFile) => {
     if (!selectedFile) return;
 
-    const validTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-excel',
-      'text/csv'
-    ];
-
-    if (!validTypes.includes(selectedFile.type)) {
+    // By name: a PC without Excel reports no file type for .xlsx.
+    if (!/\.(xlsx|xls|csv)$/i.test(selectedFile.name)) {
       toast.error('Please upload an Excel (.xlsx, .xls) or CSV file');
       return;
     }

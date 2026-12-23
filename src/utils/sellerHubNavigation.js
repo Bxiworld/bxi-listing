@@ -377,8 +377,12 @@ const resolveEditRoute = ({
     return fuzzyKey ? voucherRoutes[fuzzyKey] : null;
   };
 
-  // Handle bulk upload products
-  if (isBulkUpload) {
+  // Bulk upload rows open in their preview, unless BXI rejected them or asked for
+  // a change: then the seller needs the form.
+  const needsFix =
+    normalizeReviewKey(product?.ProductUploadStatus) === 'rejected' ||
+    Boolean(stepMappings[normalizedReviewKey]);
+  if (isBulkUpload && !needsFix) {
     return `/mediaSheetsProductsPreview/${productId}`;
   }
 
@@ -396,6 +400,8 @@ const resolveEditRoute = ({
         effectiveMediaJourney = 'multiplex';
       } else if (pcNormForMedia === 'digitalads') {
         effectiveMediaJourney = 'digital-ads';
+      } else if (pcNormForMedia.includes('airport')) {
+        effectiveMediaJourney = 'airport';
       }
     }
 
@@ -467,14 +473,9 @@ const resolveEditRoute = ({
       return `/mediaonline/${steps[reviewKey] || 'product-info'}/${productId}`;
     }
 
-    if (effectiveMediaJourney === 'newspaper' || effectiveMediaJourney === 'btl') {
-      if (reviewKey === 'generalinformation') return `/mediaoffline/general-info/${productId}`;
-      return `/mediaoffline/product-info/${productId}`;
-    }
-
-    // Default fallback
-    if (reviewKey === 'generalinformation') return `/mediaoffline/general-info/${productId}`;
-    return `/mediaoffline/product-info/${productId}`;
+    // Newspaper, BTL and any other offline media
+    const offlineSteps = { generalinformation: 'general-info', technicalinformation: 'tech-info', golive: 'go-live' };
+    return `/mediaoffline/${offlineSteps[reviewKey] || 'product-info'}/${productId}`;
   }
 
   // Handle Voucher listing type — use getVoucherVertical: ProductType may be wrongly "Others" while
@@ -512,7 +513,7 @@ const resolveEditRoute = ({
     };
     // Map key is "Hotel" only; API may send "Hotels" — align with hotels voucher route.
     const voucherRouteFromHotelSynonym =
-      !voucherRouteFromExactMatch && !voucherRouteFromFuzzyMatch && isHotelCategory(voucherCategoryCandidate)
+      !voucherRouteFromExactMatch && isHotelCategory(voucherCategoryCandidate)
         ? voucherRoutes.Hotel
         : null;
 
@@ -553,7 +554,8 @@ const resolveEditRoute = ({
 
   // Some draft/listing items may not have `ProductCategoryName` populated consistently.
   // Fall back to other fields used elsewhere in the page (ProductType / Type).
-  const categoryCandidate = productCategory || getProductType(product);
+  // The type is often stored as an id, which getVoucherVertical turns into a name.
+  const categoryCandidate = getVoucherVertical(product);
 
   const categoryRouteFromExactMatch =
     categoryRoutes[categoryCandidate] || categoryRoutes[productCategory] || categoryRoutes[companyType];
@@ -569,50 +571,6 @@ const resolveEditRoute = ({
 
   // Default fallback
   return `/others${step}/${productId}`;
-};
-
-/**
- * Get category options based on company type
- */
-export const getCategoryOptions = (companyType) => {
-  if (companyType === 'Media') {
-    return [
-      { value: 'mediaonline', label: 'Media Online' },
-      { value: 'mediaoffline', label: 'Media Offline' },
-    ];
-  }
-
-  return [
-    { value: 'textile', label: 'Textile' },
-    { value: 'electronics', label: 'Electronics' },
-    { value: 'realestate', label: 'Real Estate' },
-    { value: 'fmcg', label: 'FMCG' },
-    { value: 'officesupply', label: 'Office Supply' },
-    { value: 'lifestyle', label: 'Lifestyle' },
-    { value: 'mobility', label: 'Mobility' },
-    { value: 'others', label: 'Others' },
-    { value: 'restaurant', label: 'Restaurant/QSR' },
-  ];
-};
-
-/**
- * Get voucher options based on company type
- */
-export const getVoucherOptions = (companyType) => {
-  return [
-    { value: 'electronicsVoucher', label: 'Electronics Voucher' },
-    { value: 'realestateVoucher', label: 'Real Estate Voucher' },
-    { value: 'fmcgVoucher', label: 'FMCG Voucher' },
-    { value: 'mobilityVoucher', label: 'Mobility Voucher' },
-    { value: 'officesupplyVoucher', label: 'Office Supply Voucher' },
-    { value: 'eeVoucher', label: 'Entertainment & Events Voucher' },
-    { value: 'textileVoucher', label: 'Textile Voucher' },
-    { value: 'lifestyleVoucher', label: 'Lifestyle Voucher' },
-    { value: 'airlineVoucher', label: 'Airline Voucher' },
-    { value: 'qsrVoucher', label: 'QSR Voucher' },
-    { value: 'otherVoucher', label: 'Other Voucher' },
-    { value: 'hotelsVoucher', label: 'Hotels Voucher' },
-  ];
 };
 
 export default resolveSellerHubRoute;

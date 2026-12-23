@@ -12,7 +12,6 @@ import {
   useLocation,
   useSearchParams,
 } from "react-router-dom";
-import { getMediaJourney } from "../../constants/mediaMapping";
 import { useForm } from "react-hook-form";
 import { format } from "date-fns";
 import {
@@ -702,72 +701,46 @@ export const GeneralInformation = ({ category }) => {
       const airlineSubcategoryValue =
         PRODUCT_TYPE_BY_CATEGORY[category] || "Airline Tickets";
 
-      const isMediaOnline = category === "mediaonline";
-      const isMediaOffline = category === "mediaoffline";
-      const isMedia = isMediaOnline || isMediaOffline;
-
-      let payload;
-      if (isMedia) {
-        payload = {
-          ProductName: data.productName,
-          ProductDescription: data.description,
-          ProductSubtitle: data.productSubtitle,
-          ProductSubCategory: normalizedSubcategory,
-          ProductSubCategoryName: subcategoryName,
-          ProductUploadStatus: "productinformation",
-          ListingType: "Media",
-          ProductType: isMediaOnline ? "MediaOnline" : "MediaOffline",
-          ProductCategoryName: isMediaOnline
-            ? subcategoryName === "Multiplex ADs"
-              ? "Multiplex ADs"
-              : "MediaOnline"
-            : subcategoryName === "Hoardings"
-              ? "MediaOffline"
-              : subcategoryName,
-          ...(id && { id }),
-        };
-      } else {
-        const resolvedVerticalType =
-          PRODUCT_TYPE_BY_CATEGORY[category] || categoryLabel || "Others";
-        payload = {
-          ProductName: data.productName,
-          ProductDescription: data.description,
-          ProductUploadStatus: "productinformation",
-          ListingType: isVoucherCategory ? "Voucher" : "Product",
-          ProductType: resolvedVerticalType,
-          // API defaults ProductCategoryName to "Others" when omitted; Seller Hub and filters use it first.
-          ...(isVoucherCategory && {
-            ProductCategoryName: resolvedVerticalType,
-          }),
-          // ProductSubCategory must carry the subcategory _id (what the marketplace
-          // category/subcategory filters match on); the human label lives in ...Name.
-          ProductSubCategory:
-            category === "airlineVoucher"
-              ? airlineSubcategoryValue
-              : normalizedSubcategory,
-          ProductSubCategoryName:
-            category === "airlineVoucher"
-              ? airlineSubcategoryValue
-              : subcategoryName,
-          Gender: giConfig.hasGenderSelection ? selectedGender : undefined,
-          gender: giConfig.hasGenderSelection ? selectedGender : undefined,
-          ProductSubtitle: giConfig.hasSubtitle
-            ? data.productSubtitle
-            : undefined,
-          HasRegistrationProcess: giConfig.hasRadioButtons
-            ? data.hasRegistrationProcess
-            : undefined,
-          HotelStars: giConfig.hasStarRating ? data.HotelStars : undefined,
-          ...(category === "realestate" && {
-            RealEstateDetails: serializeRealEstateDetails(realEstateDetails),
-          }),
-        };
-        // bxi-dashboard GeneralInfoTemplate: VoucherType from localStorage (Offer Specific | Value Voucher / Gift Cards )
-        if (isVoucherCategory && typeof localStorage !== "undefined") {
-          payload.VoucherType = getVoucherJourneyLabel(
-            getVoucherJourneyTypeFromStorage(),
-          );
-        }
+      const resolvedVerticalType =
+        PRODUCT_TYPE_BY_CATEGORY[category] || categoryLabel || "Others";
+      const payload = {
+        ProductName: data.productName,
+        ProductDescription: data.description,
+        ProductUploadStatus: "productinformation",
+        ListingType: isVoucherCategory ? "Voucher" : "Product",
+        ProductType: resolvedVerticalType,
+        // API defaults ProductCategoryName to "Others" when omitted; Seller Hub and filters use it first.
+        ...(isVoucherCategory && {
+          ProductCategoryName: resolvedVerticalType,
+        }),
+        // ProductSubCategory must carry the subcategory _id (what the marketplace
+        // category/subcategory filters match on); the human label lives in ...Name.
+        ProductSubCategory:
+          category === "airlineVoucher"
+            ? airlineSubcategoryValue
+            : normalizedSubcategory,
+        ProductSubCategoryName:
+          category === "airlineVoucher"
+            ? airlineSubcategoryValue
+            : subcategoryName,
+        Gender: giConfig.hasGenderSelection ? selectedGender : undefined,
+        gender: giConfig.hasGenderSelection ? selectedGender : undefined,
+        ProductSubtitle: giConfig.hasSubtitle
+          ? data.productSubtitle
+          : undefined,
+        HasRegistrationProcess: giConfig.hasRadioButtons
+          ? data.hasRegistrationProcess
+          : undefined,
+        HotelStars: giConfig.hasStarRating ? data.HotelStars : undefined,
+        ...(category === "realestate" && {
+          RealEstateDetails: serializeRealEstateDetails(realEstateDetails),
+        }),
+      };
+      // bxi-dashboard GeneralInfoTemplate: VoucherType from localStorage (Offer Specific | Value Voucher / Gift Cards )
+      if (isVoucherCategory && typeof localStorage !== "undefined") {
+        payload.VoucherType = getVoucherJourneyLabel(
+          getVoucherJourneyTypeFromStorage(),
+        );
       }
 
       // bxi-dashboard uses product_mutation for all voucher steps (AddVoucherPages/TextileVoucher ProductHooksQuery)
@@ -792,63 +765,14 @@ export const GeneralInformation = ({ category }) => {
           created?.product?._id ??
           created?.ProductData?._id;
         if (!productId) {
-          const draftRes = await productApi.getDraftProducts(1);
-          const draftData =
-            draftRes?.data?.products ??
-            draftRes?.data?.body?.products ??
-            draftRes?.data?.data?.products ??
-            [];
-          if (Array.isArray(draftData) && draftData.length > 0) {
-            productId = draftData[0]?._id;
-          }
-        }
-        if (!productId) {
           throw new Error(
             "Product was not created. Please check required fields and try again.",
           );
         }
         toast.success("General information saved!");
-      } else if (id && !isMedia) {
+      } else if (id) {
         await productApi.updateProduct({ _id: id, ...payload });
         toast.success("General information updated!");
-      } else if (isMedia) {
-        const res = await productApi.productMutation(payload);
-        const created =
-          res?.data?.body ?? res?.data?.data ?? res?.data?.product ?? res?.data;
-        if (created?.name === "ValidationError" || created?.errors) {
-          const firstError = created?.errors
-            ? Object.values(created.errors)?.[0]?.message
-            : null;
-          throw new Error(
-            firstError || created?.message || "Validation failed",
-          );
-        }
-        productId =
-          created?._id ??
-          created?.id ??
-          created?.product?._id ??
-          created?.ProductData?._id;
-        if (id) {
-          toast.success("General information updated!");
-        } else {
-          if (!productId) {
-            const draftRes = await productApi.getDraftProducts(1);
-            const draftData =
-              draftRes?.data?.products ??
-              draftRes?.data?.body?.products ??
-              draftRes?.data?.data?.products ??
-              [];
-            if (Array.isArray(draftData) && draftData.length > 0) {
-              productId = draftData[0]?._id;
-            }
-          }
-          if (!productId) {
-            throw new Error(
-              "Product was not created. Please check required fields and try again.",
-            );
-          }
-          toast.success("General information saved!");
-        }
       } else {
         const res = await productApi.createProduct(payload);
         const created =
@@ -867,17 +791,6 @@ export const GeneralInformation = ({ category }) => {
           created?.product?._id ||
           created?.ProductData?._id;
         if (!productId) {
-          const draftRes = await productApi.getDraftProducts(1);
-          const draftData =
-            draftRes?.data?.products ||
-            draftRes?.data?.body?.products ||
-            draftRes?.data?.data?.products ||
-            [];
-          if (Array.isArray(draftData) && draftData.length > 0) {
-            productId = draftData[0]?._id;
-          }
-        }
-        if (!productId) {
           throw new Error(
             "Product was not created. Please check required fields and try again.",
           );
@@ -885,39 +798,7 @@ export const GeneralInformation = ({ category }) => {
         toast.success("General information saved!");
       }
 
-      let targetPath;
-      if (isMediaOnline) {
-        const storedMediaCategory =
-          (typeof sessionStorage !== "undefined" &&
-            sessionStorage.getItem("mediaCategory")) ||
-          (typeof localStorage !== "undefined" &&
-            localStorage.getItem("mediaCategory")) ||
-          "";
-        const journey = getMediaJourney(storedMediaCategory);
-
-        if (subcategoryName === "Digital ADs" && journey !== "television-ads") {
-          targetPath = `/mediaonline/mediaonlinedigitalscreensinfo/${productId}`;
-        } else if (
-          subcategoryName === "Multiplex ADs" ||
-          journey === "multiplex"
-        ) {
-          targetPath = `/mediaonline/mediaonlinemultiplexproductinfo/${productId}`;
-        } else {
-          targetPath = `/mediaonline/product-info/${productId}`;
-        }
-      } else if (isMediaOffline) {
-        if (
-          subcategoryName === "Hoardings" ||
-          getMediaJourney(storedMediaCategory) === "hoarding"
-        ) {
-          targetPath = `/mediaoffline/mediaofflinehoardinginfo/${productId}`;
-        } else {
-          targetPath = `/mediaoffline/mediaofflineproductinfo/${productId}`;
-        }
-      } else {
-        targetPath = `/${category}/${nextStepPath}/${productId}`;
-      }
-      void navigate(targetPath);
+      void navigate(`/${category}/${nextStepPath}/${productId}`);
     } catch (error) {
       const errorText = getApiErrorMessage(
         error,
@@ -1452,6 +1333,12 @@ export const GeneralInformation = ({ category }) => {
 const PRODUCT_FEATURE_MIN = 5;
 const PRODUCT_FEATURE_MAX = 20;
 
+/** 0% is a real rate, so only a missing one falls back to 18. */
+const toGstRate = (value) => {
+  const rate = Number(value);
+  return value === "" || value == null || Number.isNaN(rate) ? 18 : rate;
+};
+
 const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"];
 const US_SHOE_SIZES = [
   30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
@@ -1944,7 +1831,7 @@ export const ProductInfo = ({ category }) => {
       CostPrice: cp,
       currencyType: otherCostForm.currencyType || "₹",
       AdCostHSN: hsnCheck.value,
-      AdCostGST: Number(otherCostForm.AdCostGST) || 18,
+      AdCostGST: toGstRate(otherCostForm.AdCostGST),
       ReasonOfCost: otherCostForm.ReasonOfCost?.trim() || "",
     };
     const wasEdit = editOtherCostIndex !== null;
@@ -1969,7 +1856,7 @@ export const ProductInfo = ({ category }) => {
       CostPrice: row.CostPrice ?? "",
       currencyType: row.currencyType || "₹",
       AdCostHSN: row.AdCostHSN || "",
-      AdCostGST: Number(row.AdCostGST) || 18,
+      AdCostGST: toGstRate(row.AdCostGST),
       ReasonOfCost: row.ReasonOfCost || "",
     });
     setEditOtherCostIndex(idx);
@@ -2366,14 +2253,15 @@ export const ProductInfo = ({ category }) => {
         "Shoes Size",
       ].includes(derivedSelectedSize)
     ) {
+      const sizeField = derivedSelectedSize === "Volume" ? "volume" : "sizeValue";
       // For non-L/W/H/Weight dimensions (e.g. GSM, Battery Capacity), populate sizeValue
       // from ProductSize by stripping the unit suffix if present.
       const rawPs = String(row.ProductSize || "").trim();
       const mu = String(row.MeasurementUnit || "").trim();
       if (mu && rawPs.endsWith(mu)) {
-        setValue("sizeValue", rawPs.slice(0, -mu.length).trim());
+        setValue(sizeField, rawPs.slice(0, -mu.length).trim());
       } else {
-        setValue("sizeValue", rawPs);
+        setValue(sizeField, rawPs);
       }
       setValue("sizeUnit", mu || "cm");
     }
@@ -2576,7 +2464,7 @@ export const ProductInfo = ({ category }) => {
               CostPrice: oc.CostPrice || 0,
               currencyType: oc.currencyType || "₹",
               AdCostHSN: oc.AdCostHSN || "",
-              AdCostGST: oc.AdCostGST || 18,
+              AdCostGST: toGstRate(oc.AdCostGST),
               ReasonOfCost: oc.ReasonOfCost || "",
             })),
           );
@@ -2627,7 +2515,7 @@ export const ProductInfo = ({ category }) => {
           setValue("productForm", data.ProductForm);
         }
       } catch (error) {
-        GlobalToast("Error fetching product in ProductInfo:", error);
+        toast.error("We could not load this listing. Please refresh the page.");
       }
     };
     void fetchProduct();
@@ -2901,7 +2789,13 @@ export const ProductInfo = ({ category }) => {
         ...(manufacturingDate && {
           ManufacturingDate: format(manufacturingDate, "yyyy-MM-dd"),
         }),
-        ...(expiryDate && { ExpiryDate: format(expiryDate, "yyyy-MM-dd") }),
+        ...(!isVoucherCategory && {
+          // null clears a date the seller removed.
+          ExpiryDate:
+            expiryDate && (hasExpiryDate || category === "fmcg")
+              ? format(expiryDate, "yyyy-MM-dd")
+              : null,
+        }),
         ...(category === "fmcg" &&
           data.productForm && { ProductForm: data.productForm }),
         ...(category === "mobility" &&
@@ -5161,7 +5055,7 @@ export const TechInfo = ({ category }) => {
             setTags(techInfo.Tags);
         }
       } catch (error) {
-        GlobalToast("Error fetching product:", error);
+        toast.error("We could not load this listing. Please refresh the page.");
       }
     };
     void fetchProduct();
@@ -5616,6 +5510,8 @@ const RESTRICTED_ASPECT_CATEGORIES = [
   "lifestyle",
   "others",
 ];
+const MIN_GO_LIVE_IMAGES = 3;
+const MAX_GO_LIVE_IMAGES = 6;
 const MAX_GO_LIVE_IMAGE_SIZE_BYTES = 1 * 1024 * 1024;
 
 function isHoardingMediaProduct(data) {
@@ -5637,8 +5533,9 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   const { id } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [files, setFiles] = useState([]);
-  const [imagePreviews, setImagePreviews] = useState([]);
+  /** In display order. Saved photos have only a url; new ones also a file. */
+  const [photos, setPhotos] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sizechart, setSizechart] = useState(null);
   const [sizeChartPreview, setSizeChartPreview] = useState(null);
   const [productData, setProductData] = useState(null);
@@ -5650,6 +5547,8 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   const [uploadError, setUploadError] = useState(null);
   const inputRef = React.useRef(null);
   const sizechartRef = React.useRef(null);
+  const changeRef = React.useRef(null);
+  const changeIndexRef = React.useRef(null);
 
   const {
     register,
@@ -5667,9 +5566,7 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   const isMediaCategory = MEDIA_CATEGORIES.includes(category);
   const requiresListingPeriod = !isMediaCategory;
   const hasRestrictedAspect = RESTRICTED_ASPECT_CATEGORIES.includes(category);
-  const totalGoLiveImageCount =
-    files.length + (productData?.ProductImages?.length || 0);
-  const goLiveImagesStillNeeded = Math.max(0, 3 - totalGoLiveImageCount);
+  const goLiveImagesStillNeeded = Math.max(0, MIN_GO_LIVE_IMAGES - photos.length);
 
   const isVoucherDesignStep = location.pathname.includes("voucherdesign");
   const stepKey = isVoucherDesignStep ? "voucherDesign" : "goLive";
@@ -5696,23 +5593,30 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
         const data = res?.data?.body ?? res?.data ?? res;
         setProductData(data);
         if (data?.listperiod) setValue("listPeriod", String(data.listperiod));
-        if (data?.ProductImages?.[0]?.url && !selectedPreviewImage)
-          setSelectedPreviewImage(data.ProductImages[0].url);
+        const saved = (data?.ProductImages || [])
+          .map((img) => ({ url: typeof img === "string" ? img : img?.url }))
+          .filter((photo) => photo.url);
+        setPhotos(saved);
+        setSelectedPreviewImage(saved[0]?.url || null);
         const existingSizeChartUrl = data?.SizeChart?.[0]?.url;
         if (existingSizeChartUrl) {
           setSizeChartPreview(existingSizeChartUrl);
         }
       })
-      .catch(() => setProductData(null));
-  }, [id]);
+      .catch(() => setLoadFailed(true));
+  }, [id, setValue]);
 
-  const processFiles = (newFiles) => {
-    const valid = Array.from(newFiles).filter((f) =>
+  /** The usable image files of a selection, or null after telling what is wrong. */
+  const getValidImages = (selected) => {
+    const images = Array.from(selected).filter((f) =>
       f.type?.startsWith("image/"),
     );
-    if (valid.length === 0) return;
+    if (images.length === 0) {
+      toast.error("Only image files are allowed");
+      return null;
+    }
 
-    const oversized = valid.filter(
+    const oversized = images.filter(
       (f) => f.size > MAX_GO_LIVE_IMAGE_SIZE_BYTES,
     );
     if (oversized.length > 0) {
@@ -5725,56 +5629,74 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
       toast.error(
         `Image size exceeds 1MB. Please re-upload smaller image(s): ${names}${more}`,
       );
-      if (inputRef.current) inputRef.current.value = "";
-      return;
+      return null;
     }
-
-    const toAdd = valid.filter((f) => !files.some((p) => p.name === f.name));
-    if (toAdd.length < valid.length) {
+    if (images.some((f) => photos.some((p) => p.file?.name === f.name))) {
       toast.error("Duplicate files are not allowed");
-      return;
+      return null;
     }
-    const nextFiles = [...files, ...toAdd];
-    if (nextFiles.length > 6) {
-      toast.error("Maximum 6 images allowed");
-      return;
-    }
+    return images;
+  };
 
-    setFiles(nextFiles);
-    const added = toAdd.map((f) => ({
-      file: f,
-      preview: URL.createObjectURL(f),
+  const processFiles = (selected) => {
+    if (!productData) return;
+    const images = getValidImages(selected);
+    if (!images) return;
+    if (photos.length + images.length > MAX_GO_LIVE_IMAGES) {
+      toast.error(
+        `You can have up to ${MAX_GO_LIVE_IMAGES} photos. Remove or change one first.`,
+      );
+      return;
+    }
+    const added = images.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
     }));
-    setImagePreviews((p) => [...p, ...added]);
-    if (!selectedPreviewImage && added[0])
-      setSelectedPreviewImage(added[0].preview);
-    if (inputRef.current) inputRef.current.value = "";
+    setPhotos((current) => [...current, ...added]);
+    if (!selectedPreviewImage) setSelectedPreviewImage(added[0].url);
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     const dropped = e.dataTransfer?.files;
-    if (dropped?.length) processFiles(Array.from(dropped));
+    if (dropped?.length) processFiles(dropped);
   };
 
   const handleFileChange = (e) => {
-    const selected = e.target.files;
-    if (selected?.length) processFiles(Array.from(selected));
+    if (e.target.files?.length) processFiles(e.target.files);
+    e.target.value = "";
   };
 
-  const handleDeleteFile = (idx) => {
-    const prev = imagePreviews[idx];
-    if (prev?.preview?.startsWith("blob:")) URL.revokeObjectURL(prev.preview);
-    setFiles((f) => f.filter((_, i) => i !== idx));
-    setImagePreviews((p) => p.filter((_, i) => i !== idx));
-    if (selectedPreviewImage === prev?.preview && imagePreviews.length > 1) {
-      const next = imagePreviews[idx === 0 ? 1 : 0];
-      setSelectedPreviewImage(
-        next?.preview || productData?.ProductImages?.[0]?.url,
-      );
-    } else if (imagePreviews.length === 1) {
-      setSelectedPreviewImage(productData?.ProductImages?.[0]?.url || null);
-    }
+  const releasePhoto = (photo) => {
+    if (photo?.file) URL.revokeObjectURL(photo.url);
+  };
+
+  const handleRemovePhoto = (index) => {
+    const removed = photos[index];
+    const remaining = photos.filter((_, i) => i !== index);
+    releasePhoto(removed);
+    setPhotos(remaining);
+    if (selectedPreviewImage === removed.url)
+      setSelectedPreviewImage(remaining[0]?.url || null);
+  };
+
+  const handleChangePhotoClick = (index) => {
+    changeIndexRef.current = index;
+    changeRef.current?.click();
+  };
+
+  /** The new photo takes the place of the old one. */
+  const handleChangePhoto = (e) => {
+    const index = changeIndexRef.current;
+    const images = e.target.files?.length ? getValidImages(e.target.files) : null;
+    e.target.value = "";
+    if (!images || !photos[index]) return;
+    const replaced = photos[index];
+    const photo = { file: images[0], url: URL.createObjectURL(images[0]) };
+    releasePhoto(replaced);
+    setPhotos(photos.map((p, i) => (i === index ? photo : p)));
+    if (selectedPreviewImage === replaced.url)
+      setSelectedPreviewImage(photo.url);
   };
 
   const handleSizeChartChange = (e) => {
@@ -5797,14 +5719,7 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
     if (f) handleSizeChartChange({ target: { files: [f] } });
   };
 
-  const previewImagesArray = [
-    ...imagePreviews.map((p) => p.preview),
-    ...(productData?.ProductImages || []).map((img) => img.url).filter(Boolean),
-  ].filter((v, i, a) => a.indexOf(v) === i);
-  const marketplacePreviewImage = [
-    selectedPreviewImage,
-    productData?.ProductImages?.[0]?.url,
-  ]
+  const marketplacePreviewImage = [selectedPreviewImage, photos[0]?.url]
     .filter(Boolean)
     .find((src) => !failedPreviewSources.includes(src));
   const previewPrice =
@@ -5814,14 +5729,9 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
 
   const handleGoToPreview = async (data) => {
     setUploadError(null);
-    const totalImages =
-      files.length + (productData?.ProductImages?.length || 0);
-    if (totalImages < 3) {
-      toast.error("Please upload at least 3 images");
-      return;
-    }
-    if (files.length > 6) {
-      toast.error("Maximum 6 images allowed");
+    if (!productData) return;
+    if (photos.length < MIN_GO_LIVE_IMAGES) {
+      toast.error(`Please upload at least ${MIN_GO_LIVE_IMAGES} images`);
       return;
     }
     if (requiresListingPeriod) {
@@ -5835,22 +5745,20 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
         toast.error("Listing period must be between 1 and 365 days");
         return;
       }
-      if (productData?.ManufacturingData && productData?.ExpiryDate) {
-        const mfg = new Date(productData.ManufacturingData);
-        const exp = new Date(productData.ExpiryDate);
-        const maxDays = Math.round((exp - mfg) / (1000 * 3600 * 24));
-        if (num > maxDays) {
+      if (productData?.ExpiryDate) {
+        const daysToExpiry = Math.floor(
+          (new Date(productData.ExpiryDate) - Date.now()) / (1000 * 3600 * 24),
+        );
+        if (daysToExpiry < 1) {
+          toast.error("This product has expired. Please update its expiry date.");
+          return;
+        }
+        if (num > daysToExpiry) {
           toast.error(
-            `Listing period cannot exceed ${maxDays} days (manufacturing to expiry)`,
+            `The product expires in ${daysToExpiry} days, so it cannot be listed for longer than that.`,
           );
           return;
         }
-      }
-    }
-    for (const f of files) {
-      if (!f.type?.startsWith("image/")) {
-        toast.error("Only image files are allowed");
-        return;
       }
     }
     const formData = new FormData();
@@ -5873,7 +5781,15 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
       "productDescription",
       productData?.ProductDescription || "",
     );
-    files.forEach((f) => formData.append("files", f));
+    // Tells the server the order, and which saved photos were removed.
+    let newPhotoCount = 0;
+    const photoLayout = photos.map((photo) => {
+      if (!photo.file) return photo.url;
+      formData.append("files", photo.file);
+      newPhotoCount += 1;
+      return `new:${newPhotoCount - 1}`;
+    });
+    formData.append("photoLayout", JSON.stringify(photoLayout));
     if (sizechart) formData.append("sizechart", sizechart);
     setIsUploading(true);
     setUploadProgress(0);
@@ -5885,7 +5801,7 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
             setUploadProgress(Math.round((ev.loaded * 100) / ev.total));
         },
       );
-      toast.success("Images uploaded! Redirecting to preview.");
+      toast.success("Photos saved! Redirecting to preview.");
       if (isMediaCategory) {
         const base = treatAsHoardingGoLive
           ? "/hoardingmediaofflineproductpreview"
@@ -6052,11 +5968,26 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
                         </div>
                       )}
 
-                      {(files.length > 0 || imagePreviews.length > 0) && (
+                      {loadFailed && (
+                        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                          We could not load this listing. Please refresh the page.
+                        </div>
+                      )}
+
+                      <input
+                        ref={changeRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp,image/jpg"
+                        onChange={handleChangePhoto}
+                        className="hidden"
+                        data-testid="change-photo-input"
+                      />
+
+                      {photos.length > 0 && (
                         <div className="mt-6">
                           <Label className="text-base font-semibold flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             <span>
-                              Uploaded Images ({totalGoLiveImageCount})
+                              Your photos ({photos.length} of {MAX_GO_LIVE_IMAGES})
                             </span>
                             {goLiveImagesStillNeeded > 0 && (
                               <span className="text-sm font-normal text-amber-800">
@@ -6065,47 +5996,52 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
                             )}
                           </Label>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-3">
-                            {imagePreviews.map((item, idx) => (
+                            {photos.map((photo, idx) => (
                               <div
-                                key={idx}
+                                key={photo.url}
+                                data-testid="listing-photo"
                                 className={cn(
-                                  "relative rounded-lg overflow-hidden border-2 transition-all",
-                                  selectedPreviewImage === item.preview
+                                  "rounded-lg overflow-hidden border-2 transition-all bg-white",
+                                  selectedPreviewImage === photo.url
                                     ? "border-[#C64091]"
                                     : "border-gray-200",
                                 )}
                               >
-                                <div className="aspect-[3/4] bg-gray-100 flex items-center justify-center">
-                                  <img
-                                    src={item.preview}
-                                    alt={`Preview ${idx + 1}`}
-                                    className="w-full h-full object-contain"
-                                  />
-                                </div>
                                 <button
                                   type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteFile(idx);
-                                  }}
-                                  className="absolute top-2 right-2 p-1.5 rounded bg-white/90 text-red-500 hover:bg-red-500 hover:text-white z-20"
+                                  onClick={() => setSelectedPreviewImage(photo.url)}
+                                  className="relative block w-full aspect-[3/4] bg-gray-100"
+                                  aria-label={`Show photo ${idx + 1} in the preview`}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <img
+                                    src={photo.url}
+                                    alt={`Listing ${idx + 1}`}
+                                    className="w-full h-full object-contain"
+                                  />
+                                  {photo.file && (
+                                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-medium">
+                                      New
+                                    </span>
+                                  )}
                                 </button>
-                                {selectedPreviewImage === item.preview && (
-                                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#C64091] text-white text-xs font-medium z-10">
-                                    Preview
-                                  </span>
-                                )}
-                                <div
-                                  className="absolute inset-0 cursor-pointer"
-                                  onClick={() =>
-                                    setSelectedPreviewImage(item.preview)
-                                  }
-                                />
-                                <p className="text-xs truncate px-2 py-1 bg-white">
-                                  {item.file?.name}
-                                </p>
+                                <div className="flex border-t border-gray-200 text-xs font-semibold">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleChangePhotoClick(idx)}
+                                    className="flex-1 py-2 text-[#C64091] hover:bg-[#FCE7F3]"
+                                    aria-label={`Change photo ${idx + 1}`}
+                                  >
+                                    Change
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemovePhoto(idx)}
+                                    className="flex-1 py-2 border-l border-gray-200 text-red-600 hover:bg-red-50"
+                                    aria-label={`Remove photo ${idx + 1}`}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -6251,9 +6187,8 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
                           disabled={
                             isUploading ||
                             (requiresListingPeriod && !watch("listPeriod")) ||
-                            files.length +
-                            (productData?.ProductImages?.length || 0) <
-                            3
+                            !productData ||
+                            goLiveImagesStillNeeded > 0
                           }
                           className="bg-[#C64091] hover:bg-[#A03375]"
                           data-testid="btn-go-preview"
@@ -6322,38 +6257,14 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
               </div>
             </div>
 
-            {(productData?.ProductImages?.length > 0 || sizeChartPreview) && (
+            {sizeChartPreview && (
               <div className="mt-8 form-section">
-                <h3 className="font-semibold text-[#111827] mb-4">
-                  Previously Uploaded
-                </h3>
-                {productData?.ProductImages?.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-4">
-                    {productData.ProductImages.map((img, i) => (
-                      <div
-                        key={i}
-                        className="rounded-lg overflow-hidden border cursor-pointer hover:border-[#C64091]"
-                        onClick={() => setSelectedPreviewImage(img.url)}
-                      >
-                        <img
-                          src={img.url}
-                          alt={`Previous ${i + 1}`}
-                          className="w-full aspect-square object-contain bg-gray-50"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {sizeChartPreview && (
-                  <div className="mt-4">
-                    <Label className="text-sm font-semibold">Size Chart</Label>
-                    <img
-                      src={sizeChartPreview}
-                      alt="Size chart"
-                      className="mt-2 max-w-xs rounded border"
-                    />
-                  </div>
-                )}
+                <Label className="text-sm font-semibold">Size Chart</Label>
+                <img
+                  src={sizeChartPreview}
+                  alt="Size chart"
+                  className="mt-2 max-w-xs rounded border"
+                />
               </div>
             )}
           </main>

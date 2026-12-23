@@ -388,7 +388,6 @@ export default function HoardingMediaProductPreview() {
 
   const navigate = useNavigate();
   const { isAdmin } = useAuthUser();
-  const bulkuploadnavigate = localStorage.getItem('bulkuploadnavigate');
 
   const [TabValue, setTabValue] = React.useState('1');
 
@@ -761,12 +760,7 @@ export default function HoardingMediaProductPreview() {
   ]);
 
   const handleBack = () => {
-    if (bulkuploadnavigate) {
-      void navigate('/bulkuploadexcelpreview');
-      localStorage.removeItem('bulkuploadnavigate');
-    } else {
-      void navigate(-1);
-    }
+    void navigate(-1);
   };
 
   const uploadStatus = GetProductByIdData?.ProductUploadStatus || 'Draft';

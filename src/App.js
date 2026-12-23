@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { Loader2 } from 'lucide-react';
 import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { store } from './redux/store';
@@ -18,47 +19,52 @@ import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
 import { ProductStepLayout } from './components/ProductStepLayout';
 
-// Pages
-import SellerHub from './pages/SellerHub';
-import { GeneralInformation, ProductInfo, TechInfo, GoLive } from './pages/AddProduct/AddProductSteps';
-import ProductPreview from './pages/ProductPreview';
-import BulkUpload from './pages/BulkUpload';
-import BulkUploadProcessing from './pages/BulkUploadProcessing';
-import VoucherForm from './pages/VoucherForm';
-import AddProductCategorySelect from './pages/AddProductCategorySelect';
-import MediaOnlinePhysical from './pages/MediaOnlinePhysical';
-import PhysicalDigital from './pages/PhysicalDigital';
-import AddMediaCategoryPage from './pages/AddMediaCategoryPage';
-import AllCategoriesAdmin from './pages/AllCategoriesAdmin';
-import EePhysical from './pages/EePhysical';
 import { AuthGuard } from './components/AuthGuard';
 import ListingAccessGuard from './components/guards/ListingAccessGuard';
+import { lazyPage } from './utils/lazyPage';
+
+// Pages: each one is downloaded when it is first opened
+const SellerHub = lazyPage(() => import('./pages/SellerHub'));
+const addProductSteps = () => import('./pages/AddProduct/AddProductSteps');
+const GeneralInformation = lazyPage(addProductSteps, 'GeneralInformation');
+const ProductInfo = lazyPage(addProductSteps, 'ProductInfo');
+const TechInfo = lazyPage(addProductSteps, 'TechInfo');
+const GoLive = lazyPage(addProductSteps, 'GoLive');
+const ProductPreview = lazyPage(() => import('./pages/ProductPreview'));
+const BulkUpload = lazyPage(() => import('./pages/BulkUpload'));
+const BulkUploadProcessing = lazyPage(() => import('./pages/BulkUploadProcessing'));
+const VoucherForm = lazyPage(() => import('./pages/VoucherForm'));
+const AddProductCategorySelect = lazyPage(() => import('./pages/AddProductCategorySelect'));
+const PhysicalDigital = lazyPage(() => import('./pages/PhysicalDigital'));
+const AddMediaCategoryPage = lazyPage(() => import('./pages/AddMediaCategoryPage'));
+const AllCategoriesAdmin = lazyPage(() => import('./pages/AllCategoriesAdmin'));
+const EePhysical = lazyPage(() => import('./pages/EePhysical'));
 
 // Media Online Components
-import MediaOnlineGeneralInfo from './pages/MediaOnline/MediaGeneralInfo';
-import MediaOnlineProductInfo from './pages/MediaOnline/MediaOnlineProductInfo';
-import MediaOnlineTechInfo from './pages/MediaOnline/MediaOnlineTechInfo';
-import MediaMultiplexProductInfo from './pages/MediaOnline/MediaMultiplexProductInfo';
-import MediaMultiplexTechInfo from './pages/MediaOnline/MediaMultiplexTechInfo';
-import MultiplexMediaProductPreview from './pages/MediaOnline/MultiplexMediaProductPreview';
-import MultiplexGoLive from './pages/MediaOnline/MultiplexGoLive';
-import DigitalScreensProductInfo from './pages/MediaOnline/DigitalScreensProductInfo';
-import DigitalScreensTechInfo from './pages/MediaOnline/DigitalScreensTechInfo';
-import DigitalScreensGoLive from './pages/MediaOnline/DigitalScreensGoLive';
+const MediaOnlineGeneralInfo = lazyPage(() => import('./pages/MediaOnline/MediaGeneralInfo'));
+const MediaOnlineProductInfo = lazyPage(() => import('./pages/MediaOnline/MediaOnlineProductInfo'));
+const MediaOnlineTechInfo = lazyPage(() => import('./pages/MediaOnline/MediaOnlineTechInfo'));
+const MediaMultiplexProductInfo = lazyPage(() => import('./pages/MediaOnline/MediaMultiplexProductInfo'));
+const MediaMultiplexTechInfo = lazyPage(() => import('./pages/MediaOnline/MediaMultiplexTechInfo'));
+const MultiplexMediaProductPreview = lazyPage(() => import('./pages/MediaOnline/MultiplexMediaProductPreview'));
+const MultiplexGoLive = lazyPage(() => import('./pages/MediaOnline/MultiplexGoLive'));
+const DigitalScreensProductInfo = lazyPage(() => import('./pages/MediaOnline/DigitalScreensProductInfo'));
+const DigitalScreensTechInfo = lazyPage(() => import('./pages/MediaOnline/DigitalScreensTechInfo'));
+const DigitalScreensGoLive = lazyPage(() => import('./pages/MediaOnline/DigitalScreensGoLive'));
 
 // Media Offline Components
-import MediaOfflineGeneralInfo from './pages/MediaOffline/GeneralInformation';
-import MediaOfflineProductInfo from './pages/MediaOffline/MediaOfflineProductInfo';
-import HoardingProductInfo from './pages/MediaOffline/HoardingProductInfo';
-import HoardingTechInfo from './pages/MediaOffline/HoardingTechInfo';
-import HoardingMediaProductPreview from './pages/MediaOffline/HoardingMediaProductPreview';
-import MediaOfflineTechInfo from './pages/MediaOffline/MediaOfflineTechInfo';
+const MediaOfflineGeneralInfo = lazyPage(() => import('./pages/MediaOffline/GeneralInformation'));
+const MediaOfflineProductInfo = lazyPage(() => import('./pages/MediaOffline/MediaOfflineProductInfo'));
+const HoardingProductInfo = lazyPage(() => import('./pages/MediaOffline/HoardingProductInfo'));
+const HoardingTechInfo = lazyPage(() => import('./pages/MediaOffline/HoardingTechInfo'));
+const HoardingMediaProductPreview = lazyPage(() => import('./pages/MediaOffline/HoardingMediaProductPreview'));
+const MediaOfflineTechInfo = lazyPage(() => import('./pages/MediaOffline/MediaOfflineTechInfo'));
 
 // Voucher Components
-import HotelsProductInfo from './pages/Vouchers/HotelsProductInfo';
-import VoucherTechInfo from './pages/Vouchers/VoucherTechInfo';
-import VoucherDesign from './pages/Vouchers/EditVoucherTemplate/Voucher';
-import VoucherGoLive from './pages/Vouchers/VoucherGoLive';
+const HotelsProductInfo = lazyPage(() => import('./pages/Vouchers/HotelsProductInfo'));
+const VoucherTechInfo = lazyPage(() => import('./pages/Vouchers/VoucherTechInfo'));
+const VoucherDesign = lazyPage(() => import('./pages/Vouchers/EditVoucherTemplate/Voucher'));
+const VoucherGoLive = lazyPage(() => import('./pages/Vouchers/VoucherGoLive'));
 
 // Product Categories
 const productCategories = [
@@ -87,6 +93,14 @@ const bulkUploadCategories = [
   { path: 'mediaofflinebulkupload', category: 'mediaoffline' },
 ];
 
+function PageLoader() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-label="Loading">
+      <Loader2 className="h-10 w-10 animate-spin text-[#C64091]" />
+    </div>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -94,6 +108,7 @@ function App() {
         <BrowserRouter>
           <Layout>
           <AuthGuard>
+            <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Root redirect to Seller Hub */}
               <Route path="/" element={<Navigate to="/sellerhub" replace />} />
@@ -143,17 +158,7 @@ function App() {
                 path="/media-physical"
                 element={
                   <ListingAccessGuard kind="product">
-                    {/* <MediaOnlinePhysical /> */}
                     <AddMediaCategoryPage />
-                  </ListingAccessGuard>
-                }
-              />
-              <Route
-                path="/allcategoriesadmin"
-                element={
-                  <ListingAccessGuard kind="product">
-                    {/* <MediaOnlinePhysical /> */}
-                    <AllCategoriesAdmin />
                   </ListingAccessGuard>
                 }
               />
@@ -658,6 +663,7 @@ function App() {
               {/* Fallback - redirect to seller hub */}
               <Route path="*" element={<Navigate to="/sellerhub" replace />} />
             </Routes>
+            </Suspense>
           </AuthGuard>
           </Layout>
         </BrowserRouter>

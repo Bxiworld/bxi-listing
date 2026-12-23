@@ -24,6 +24,7 @@ import {
 import { toast } from 'sonner';
 import api from '../../utils/api';
 import { getMediaSubcategories } from '../../config/mediaSubcategories';
+import { normalizeLabel, normalizeListingPayload } from '../../utils/mediaSubcategoryListing';
 import { Stepper } from '../AddProduct/AddProductSteps';
 
 import { getMediaJourney } from '../../constants/mediaMapping';
@@ -64,18 +65,19 @@ export default function MediaGeneralInfo() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [subcategories, setSubcategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [productData, setProductData] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [productNameLetters, setProductNameLetters] = useState(0);
   const [productSubtitleLetters, setProductSubtitleLetters] = useState(0);
   const [descriptionLetters, setDescriptionLetters] = useState(0);
 
+  // A saved listing decides its own media category. Storage holds the last one
+  // that was opened, so it only helps a new listing.
   const mediaCategory = useMemo(() => {
-    return searchParams.get('mediaCategory') ||
+    return productData?.mediaCategory ||
+      searchParams.get('mediaCategory') ||
       sessionStorage.getItem('mediaCategory') ||
       localStorage.getItem('mediaCategory') ||
-      productData?.mediaCategory ||
       '';
   }, [searchParams, productData?.mediaCategory]);
 
@@ -89,21 +91,6 @@ export default function MediaGeneralInfo() {
     );
   }, [searchParams]);
 
-  const filteredSubcategories = useMemo(() => {
-    if (listingParent) {
-      const byParent = subcategories.find(
-        (cat) => cat.categoryName === listingParent
-      );
-      if (byParent?.subCategories?.length) {
-        return byParent.subCategories;
-      }
-    }
-    const selectedCategory = subcategories.find(
-      (cat) => cat.categoryName === mediaCategory
-    );
-    return selectedCategory?.subCategories || [];
-  }, [subcategories, mediaCategory, listingParent]);
-
   const journey = useMemo(() => getMediaJourney(mediaCategory), [mediaCategory]);
 
   function countLetters(text) {
@@ -111,13 +98,10 @@ export default function MediaGeneralInfo() {
     return text.length;
   }
 
-  // Static subcategories (used instead of API when available for this category)
   const staticSubcategories = useMemo(
     () => getMediaSubcategories(mediaCategory),
     [mediaCategory]
   );
-  // const useStaticSubcategories = staticSubcategories.length > 0;
-  const useStaticSubcategories = true;
 
   const {
     register,
@@ -137,56 +121,6 @@ export default function MediaGeneralInfo() {
 
   const selectedSubcategory = watch('subcategory');
 
-  // Fetch subcategories from API only when not using static list (for fallback/editing)
-  useEffect(() => {
-    if (useStaticSubcategories) {
-      setLoading(false);
-      return;
-    }
-    const fetchSubcategories = async () => {
-      try {
-      const res = await api.get('/mediasubcategory/all');
-      const data = res?.data?.data || [];
-
-      setSubcategories(data);
-      } catch (error) {
-        toast.error('Failed to load subcategories');
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchSubcategories();
-  }, [useStaticSubcategories]);
-
-  useEffect(() => {
-    if (loading || useStaticSubcategories) return;
-    const productId = id || location?.state?.id;
-    if (productId) return;
-
-    const preId =
-      searchParams.get('preselectedSubcategoryId') ||
-      sessionStorage.getItem('preselectedSubcategoryId') ||
-      localStorage.getItem('preselectedSubcategoryId');
-    if (!preId) return;
-
-    const match = filteredSubcategories.some(
-      (s) => String(s._id) === String(preId)
-    );
-    if (!match) return;
-
-    setValue('subcategory', String(preId), { shouldValidate: true });
-    sessionStorage.removeItem('preselectedSubcategoryId');
-    localStorage.removeItem('preselectedSubcategoryId');
-  }, [
-    loading,
-    useStaticSubcategories,
-    id,
-    location?.state?.id,
-    filteredSubcategories,
-    setValue,
-    searchParams,
-  ]);
-
   // Fetch existing product data if editing
   useEffect(() => {
     const fetchProduct = async () => {
@@ -198,47 +132,44 @@ export default function MediaGeneralInfo() {
         const data = res?.data;
         setProductData(data);
         if (data) {
-          let subToSet = data.ProductSubCategory || '';
-          if (useStaticSubcategories) {
-            if (data.ProductSubCategoryName && staticSubcategories.includes(data.ProductSubCategoryName))
-              subToSet = data.ProductSubCategoryName;
-            else if (!staticSubcategories.includes(subToSet))
-              subToSet = '';
-          }
-          setValue('subcategory', subToSet);
+          // The form works with names; older listings saved the name as the id.
+          const options = getMediaSubcategories(data.mediaCategory || mediaCategory);
+          setValue(
+            'subcategory',
+            [data.ProductSubCategoryName, data.ProductSubCategory].find((name) =>
+              options.includes(name),
+            ) || '',
+          );
           setValue('productname', data.ProductName || '');
           setValue('productsubtitle', data.ProductSubtitle || '');
           setValue('productdescription', data.ProductDescription || '');
         }
       } catch (error) {
-        console.error('Error fetching product:', error);
+        setLoadFailed(true);
       }
     };
     void fetchProduct();
-  }, [id, location?.state?.id, setValue, useStaticSubcategories, staticSubcategories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, location?.state?.id, setValue]);
 
-  const getSubcategoryName = (subcategoryId) => {
-    if (!subcategoryId) return '';
-    if (useStaticSubcategories && staticSubcategories.includes(subcategoryId))
-      return subcategoryId;
-    if (
-      productData?.ProductSubCategory === subcategoryId &&
-      productData?.ProductSubCategoryName
-    )
-      return productData.ProductSubCategoryName;
-
-    const inFiltered = filteredSubcategories.find(
-      (sub) => String(sub._id) === String(subcategoryId)
-    );
-    if (inFiltered?.subCategoryName) return inFiltered.subCategoryName;
-
-    for (const cat of subcategories) {
-      const found = cat.subCategories?.find(
-        (sub) => String(sub._id) === String(subcategoryId)
-      );
-      if (found?.subCategoryName) return found.subCategoryName;
+  /** Id behind the chosen name. The name itself is kept if the list is not reachable. */
+  const findSubcategoryId = async (name) => {
+    try {
+      const res = await api.get('/mediasubcategory/for_listing');
+      const rows = normalizeListingPayload(res?.data);
+      const wanted = normalizeLabel(name);
+      const matches = rows.filter((row) => normalizeLabel(row.subCategoryName) === wanted);
+      // The clicked tile (listingParent) belongs to a new listing, not to an edit.
+      const groups = [productData ? '' : listingParent, mediaCategory]
+        .map(normalizeLabel)
+        .filter(Boolean);
+      const inGroup = groups
+        .map((group) => matches.find((row) => normalizeLabel(row.categoryName).includes(group)))
+        .find(Boolean);
+      return (inGroup || matches[0])?._id || name;
+    } catch {
+      return name;
     }
-    return subcategoryId;
   };
 
   const onSubmit = async (data) => {
@@ -249,12 +180,13 @@ export default function MediaGeneralInfo() {
 
     setIsSubmitting(true);
     try {
-      const subcategoryName = getSubcategoryName(data.subcategory);
+      const subcategoryName = data.subcategory;
+      const subcategoryId = await findSubcategoryId(subcategoryName);
       const productId = id || location?.state?.id;
 
       // Determine ProductCategoryName based on journey or subcategory
       let productCategoryName = 'MediaOnline';
-      if (journey === 'multiplex' || subcategoryName === 'Multiplex ADs' || data.subcategory === '643cda0c53068696706e3951') {
+      if (journey === 'multiplex' || subcategoryName === 'Multiplex ADs') {
         productCategoryName = 'Multiplex ADs';
       }
 
@@ -262,7 +194,7 @@ export default function MediaGeneralInfo() {
         ProductName: data.productname,
         ProductSubtitle: data.productsubtitle,
         ProductDescription: data.productdescription,
-        ProductSubCategory: data.subcategory,
+        ProductSubCategory: subcategoryId,
         id: productId,
         ProductUploadStatus: 'productinformation',
         ListingType: 'Media',
@@ -316,10 +248,16 @@ export default function MediaGeneralInfo() {
     }
   };
 
-  if (loading) {
+  // Saving before the listing is here could overwrite it with another media type.
+  const isWaitingForListing = Boolean(id || location?.state?.id) && !productData;
+  if (isWaitingForListing) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] py-8 flex items-center justify-center">
-        <div className="text-center">Loading...</div>
+        <div className="text-center">
+          {loadFailed
+            ? 'We could not load this listing. Please refresh the page.'
+            : 'Loading...'}
+        </div>
       </div>
     );
   }
@@ -357,9 +295,9 @@ export default function MediaGeneralInfo() {
               <Label htmlFor="subcategory">
                 Subcategory <span className="text-red-500">*</span>
               </Label>
-              {productData?.ProductSubCategory && (
+              {productData?.ProductSubCategoryName && (
                 <p className="text-sm text-[#6B7A99]">
-                  Selected: <span className="text-[#C64091] font-medium">{getSubcategoryName(productData.ProductSubCategory)}</span>
+                  Selected: <span className="text-[#C64091] font-medium">{productData.ProductSubCategoryName}</span>
                 </p>
               )}
               <Select
@@ -370,31 +308,14 @@ export default function MediaGeneralInfo() {
                   <SelectValue placeholder="Select subcategory" />
                 </SelectTrigger>
                 <SelectContent>
-                  {useStaticSubcategories
-                    ? staticSubcategories
-                        .slice()
-                        .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
-                        .map((name) => (
-                          <SelectItem key={name} value={name}>
-                            {name}
-                          </SelectItem>
-                        ))
-                    : filteredSubcategories
-                      .slice() 
-                      .sort((a, b) =>
-                        (a.subCategoryName || '')
-                          .toLowerCase()
-                          .localeCompare((b.subCategoryName || '').toLowerCase())
-                      )
-                      .map((item) => {
-                        const displayName = String(item.subCategoryName || '').trim();
-
-                        return (
-                          <SelectItem key={item._id} value={item._id}>
-                            {displayName}
-                          </SelectItem>
-                        );
-                      })}
+                  {staticSubcategories
+                    .slice()
+                    .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
+                    .map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               {errors.subcategory && (

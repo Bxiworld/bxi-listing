@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getApiErrorMessage } from '../utils/apiError';
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Scale,
   Package,
@@ -43,7 +43,6 @@ import {
 import RealEstateSummary from "../components/realestate/RealEstateSummary";
 import { productApi, keyFeatureApi } from "../utils/api";
 import useAuthUser from "../hooks/useAuthUser";
-import { resolveSellerHubRoute } from "../utils/sellerHubNavigation";
 import { toast } from "sonner";
 import BXIIcon from "../assets/BXI_COIN.png";
 import BXITokenIcon from "../assets/bxi-token.svg";
@@ -603,8 +602,9 @@ export default function ProductPreview() {
   const theme = useTheme();
   const sizeChartFullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
-  const { isAdmin, companyType } = useAuthUser();
+  const { isAdmin } = useAuthUser();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -705,17 +705,10 @@ export default function ProductPreview() {
     };
   }, [product]);
 
-  /** Back to the step before the preview: voucher design, or photos. */
+  /** A preview opened from a link has no earlier page to go back to. */
   const handleBack = () => {
-    void navigate(
-      resolveSellerHubRoute({
-        product,
-        companyType: isAdmin ? "Admin" : companyType,
-        action: "edit",
-        reviewReasonNavigation:
-          product?.ListingType === "Voucher" ? "voucherdesign" : "golive",
-      }),
-    );
+    if (location.key === "default") void navigate("/sellerhub");
+    else void navigate(-1);
   };
 
   const handleUpload = () => {
@@ -928,7 +921,7 @@ export default function ProductPreview() {
           }}
         >
           <IconButton
-            onClick={() => navigate(-1)}
+            onClick={handleBack}
             sx={{
               position: "absolute",
               left: 0,

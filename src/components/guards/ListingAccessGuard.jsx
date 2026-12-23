@@ -28,8 +28,8 @@ export default function ListingAccessGuard({ kind, category, children }) {
     if (!name || candidateTypes.includes(name)) return;
     candidateTypes.push(name);
   };
-  addCandidate(entryCompanyType);
-  addCandidate(companyType);
+  // The type in the link counts only while the company's own type is unknown.
+  addCandidate(companyType || entryCompanyType);
   if (!candidateTypes.length) addCandidate('Others');
 
   if (loading) {

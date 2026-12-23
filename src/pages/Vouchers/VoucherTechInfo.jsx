@@ -766,9 +766,13 @@ export default function VoucherTechInfo({ category }) {
       manualRows: manualStoreLocations,
       storeListFile,
     });
+  // Codes uploaded earlier stay in place, so an edit needs no new file.
+  const hasSavedCodes =
+    String(productData?.CodeGenerationType || '').toLowerCase() === 'self';
   const codeGenOk =
     voucherDeliveryType === VOUCHER_DELIVERY_TYPE.PHYSICAL ||
     resolvedCodeGenerationType !== 'self' ||
+    hasSavedCodes ||
     (hasMultipleVariants
       ? voucherVariants.every((variant) => !!variantCodeFiles[String(variant?._id || '')])
       : !!codeFile);
@@ -1217,6 +1221,7 @@ export default function VoucherTechInfo({ category }) {
     if (
       redemptionTypeValue === 'online' &&
       (data.codeGenerationType || codeGenerationType) === 'self' &&
+      !hasSavedCodes &&
       !(
         hasMultipleVariants
           ? voucherVariants.every((variant) => !!variantCodeFiles[String(variant?._id || '')])
@@ -1262,6 +1267,7 @@ export default function VoucherTechInfo({ category }) {
     if (hasMultipleVariants && (data.codeGenerationType || codeGenerationType) === 'self') {
       for (const variant of voucherVariants) {
         const variationId = String(variant?._id || '');
+        if (hasSavedCodes && !variantCodeFiles[variationId]) continue;
         const expectedQty = getExpectedVariantQty(variant);
         const parsedCount = Number(variantCodeMeta?.[variationId]?.count || 0);
         if (expectedQty > 0 && parsedCount !== expectedQty) {
@@ -1279,7 +1285,8 @@ export default function VoucherTechInfo({ category }) {
     if (
       !hasMultipleVariants &&
       redemptionTypeValue === 'online' &&
-      (data.codeGenerationType || codeGenerationType) === 'self'
+      (data.codeGenerationType || codeGenerationType) === 'self' &&
+      (codeFile || !hasSavedCodes)
     ) {
       const expectedQty = getExpectedVariantQty(voucherVariants[0]);
       const parsedCount = Number(variantCodeMeta?.single?.count || 0);
@@ -1345,7 +1352,9 @@ export default function VoucherTechInfo({ category }) {
             });
             fileIndex += 1;
           }
-          formData.append('voucherCodeManifest', JSON.stringify(manifest));
+          if (manifest.length) {
+            formData.append('voucherCodeManifest', JSON.stringify(manifest));
+          }
         } else if (codeFile) {
           // Backward-compatible single variant payload.
           formData.append('voucherCodes', codeFile);
@@ -1737,11 +1746,16 @@ export default function VoucherTechInfo({ category }) {
 
                 {resolvedCodeGenerationType === 'self' && (
                   <div className="space-y-2">
-                    <Label>Voucher Codes File <span className="text-red-500">*</span></Label>
+                    <Label>
+                      Voucher Codes File{' '}
+                      {!hasSavedCodes && <span className="text-red-500">*</span>}
+                    </Label>
                     <p className="text-xs text-[#6B7A99]">
                       {hasMultipleVariants
                         ? 'Upload separate Excel files for each variant.'
                         : 'Upload Excel with voucher codes.'}
+                      {hasSavedCodes &&
+                        ' Your unsold codes are saved. Upload a file only if you want to replace them.'}
                     </p>
                     <div className="flex gap-4 items-center flex-wrap">
                       <TooltipProvider>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Package, Loader2, Search, X } from 'lucide-react';
@@ -51,15 +51,16 @@ import { getSellerHubCategoryFromSubcategory } from '../utils/sellerHubCategory'
 import { productApi } from '../utils/api';
 
 const HUB_PAGE_SIZE = 20;
-const HUB_SEARCH_CATALOG_MAX = 5000;
+const HUB_CATALOG_MAX = 5000;
 
-const TAB_PRODUCT_FETCHERS = {
-  Live: productApi.getLiveProducts,
-  'In Draft': productApi.getDraftProducts,
-  'Admin Review': productApi.getPendingProducts,
-  Delist: productApi.getDelistProducts,
-  Rejected: productApi.getRejectedProducts,
-  All: productApi.getAllProducts,
+/** Per tab: the thunk, its place in the store, and the plain request. */
+const TAB_SOURCES = {
+  Live: { fetch: fetchLiveProducts, key: 'liveProducts', request: productApi.getLiveProducts },
+  'In Draft': { fetch: fetchDraftProducts, key: 'draftProducts', request: productApi.getDraftProducts },
+  'Admin Review': { fetch: fetchPendingProducts, key: 'pendingProducts', request: productApi.getPendingProducts },
+  Delist: { fetch: fetchDelistProducts, key: 'delistProducts', request: productApi.getDelistProducts },
+  Rejected: { fetch: fetchRejectedProducts, key: 'rejectedProducts', request: productApi.getRejectedProducts },
+  All: { fetch: fetchAllProducts, key: 'allProducts', request: productApi.getAllProducts },
 };
 
 const TABS = ['Live', 'In Draft', 'Admin Review', 'Delist', 'Rejected', 'All'];
@@ -77,28 +78,6 @@ const CATEGORY_FILTER_ALIASES = {
   'Airline Tickets': ['airline tickets', 'airlines tickets', 'airline'],
   'Hotel': ['hotel', 'hotels'],
 };
-const productMatchesHubSearch = (product, rawQuery) => {
-  const q = String(rawQuery || '').trim().toLowerCase();
-  if (!q) return true;
-  const haystack = [
-    product?.ProductName,
-    product?.ProductDescription,
-    product?.ProductSubCategoryName,
-    product?.ProductCategoryName,
-    product?.BrandName,
-    product?._id,
-    product?.SKU,
-    product?.ListingType,
-    product?.Type,
-    Array.isArray(product?.tags) ? product.tags.join(' ') : product?.tags,
-  ]
-    .filter((v) => v != null && v !== '')
-    .map((v) => String(v).toLowerCase())
-    .join(' ');
-  const words = q.split(/\s+/).filter(Boolean);
-  return words.every((w) => haystack.includes(w));
-};
-
 const LISTING_TYPE_API_VALUES = new Set(['Product', 'Voucher']);
 
 /** Backend `Type` query only supports ListingType Product/Voucher — not category names. */
@@ -202,17 +181,8 @@ export default function SellerHub() {
   const [hubCatalogLoading, setHubCatalogLoading] = useState(false);
 
   // Redux state
-  const {
-    liveProducts,
-    draftProducts,
-    allProducts,
-    rejectedProducts,
-    delistProducts,
-    pendingProducts,
-    pendingAdminListingChanges,
-    activeTab,
-    refreshTrigger,
-  } = useSelector((state) => state.products);
+  const productsState = useSelector((state) => state.products);
+  const { pendingAdminListingChanges, activeTab, refreshTrigger } = productsState;
 
   const companyType = companyTypeName || 'Others';
   const isMedia = companyType === 'Media';
@@ -238,98 +208,58 @@ export default function SellerHub() {
     [selectedListingType]
   );
   const isHubFilterActive = Boolean(selectedType || selectedListingType);
-  const isSearchActive = Boolean(debouncedHubSearch.trim());
-  const needsHubCatalog = isSearchActive || isHubFilterActive;
+  const search = debouncedHubSearch.trim();
+  const isReady = !authLoading && isAuthenticated;
+  // The server cannot filter by category, so only that filter needs every listing.
+  const needsHubCatalog = isHubFilterActive;
 
-  const fetchAllTabsData = (listingType = '') => {
-    dispatch(fetchLiveProducts({ page: 1, type: listingType }));
-    dispatch(fetchDraftProducts({ page: 1, type: listingType }));
-    dispatch(fetchAllProducts({ page: 1, type: listingType }));
-    dispatch(fetchRejectedProducts({ page: 1, type: listingType }));
-    dispatch(fetchDelistProducts({ page: 1, type: listingType }));
-    dispatch(fetchPendingProducts({ page: 1, type: listingType }));
-  };
-
-  // Fetch all products on mount, refresh, and listing-type filter change
+  // Numbers on the tabs. The open tab gets its own from the listings request.
   useEffect(() => {
-    if (authLoading || !isAuthenticated) {
-      return;
-    }
-    fetchAllTabsData(apiListingTypeParam);
-    setCurrentPage(1);
-  }, [dispatch, refreshTrigger, authLoading, isAuthenticated, apiListingTypeParam]);
-
-  useEffect(() => {
-    if (authLoading || !isAuthenticated) {
-      return;
-    }
-    dispatch(fetchPendingAdminListingChanges());
-  }, [dispatch, refreshTrigger, authLoading, isAuthenticated]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedHubSearch(hubSearch), 400);
-    return () => clearTimeout(timer);
-  }, [hubSearch]);
-
-  // Fetch current tab data when page changes (skip while client catalog mode is active)
-  useEffect(() => {
-    if (authLoading || !isAuthenticated) {
-      return;
-    }
-    if (needsHubCatalog) {
-      return;
-    }
-    fetchCurrentTabData(currentPage, apiListingTypeParam);
+    if (!isReady) return;
+    TABS.forEach((tab) => {
+      if (tab === activeTab && !search && !needsHubCatalog) return;
+      dispatch(TAB_SOURCES[tab].fetch({ type: apiListingTypeParam, countOnly: true }));
+    });
+    // Switching tabs or searching does not change the numbers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, activeTab, authLoading, isAuthenticated, apiListingTypeParam, needsHubCatalog]);
+  }, [dispatch, refreshTrigger, isReady, apiListingTypeParam]);
 
-  const fetchCurrentTabData = (page, listingType = '') => {
-    switch (activeTab) {
-      case 'Live':
-        dispatch(fetchLiveProducts({ page, type: listingType }));
-        break;
-      case 'In Draft':
-        dispatch(fetchDraftProducts({ page, type: listingType }));
-        break;
-      case 'Admin Review':
-        dispatch(fetchPendingProducts({ page, type: listingType }));
-        break;
-      case 'Delist':
-        dispatch(fetchDelistProducts({ page, type: listingType }));
-        break;
-      case 'Rejected':
-        dispatch(fetchRejectedProducts({ page, type: listingType }));
-        break;
-      case 'All':
-        dispatch(fetchAllProducts({ page, type: listingType }));
-        break;
-      default:
-        break;
-    }
-  };
+  useEffect(() => {
+    if (!isReady) return;
+    dispatch(fetchPendingAdminListingChanges());
+  }, [dispatch, refreshTrigger, isReady]);
 
-  // Get current tab data
-  const getCurrentTabData = () => {
-    switch (activeTab) {
-      case 'Live':
-        return liveProducts;
-      case 'In Draft':
-        return draftProducts;
-      case 'Admin Review':
-        return pendingProducts;
-      case 'Delist':
-        return delistProducts;
-      case 'Rejected':
-        return rejectedProducts;
-      case 'All':
-        return allProducts;
-      default:
-        return liveProducts;
-    }
-  };
+  useEffect(() => {
+    if (hubSearch === debouncedHubSearch) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedHubSearch(hubSearch);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [hubSearch, debouncedHubSearch]);
 
-  const currentTabData = getCurrentTabData();
+  const loadCurrentTab = useCallback(() => {
+    dispatch(
+      TAB_SOURCES[activeTab].fetch({ page: currentPage, type: apiListingTypeParam, search })
+    );
+  }, [dispatch, activeTab, currentPage, apiListingTypeParam, search]);
+
+  // Listings of the open tab (skipped while a filter works on the full list)
+  useEffect(() => {
+    if (!isReady || needsHubCatalog) return;
+    loadCurrentTab();
+  }, [isReady, needsHubCatalog, loadCurrentTab, refreshTrigger]);
+
+  const currentTabData = productsState[TAB_SOURCES[activeTab].key];
   const { data: products, totalPages, loading, error: loadError } = currentTabData;
+
+  // Deleting the last listing of the last page leaves that page empty.
+  useEffect(() => {
+    if (!needsHubCatalog && !loading && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [needsHubCatalog, loading, totalPages, currentPage]);
+
   const tabProducts = useMemo(() => {
     if (activeTab !== 'In Draft') return products || [];
     return (products || []).filter(passesSellerHubDraftTabListing);
@@ -340,34 +270,20 @@ export default function SellerHub() {
     [activeTab, selectedType, selectedListingType]
   );
 
-  const fullyFilteredProducts = useMemo(
-    () => filterSellerHubProducts(tabProducts, hubFilterOptions),
-    [tabProducts, hubFilterOptions]
+  const tabCounts = Object.fromEntries(
+    TABS.map((tab) => [tab, productsState[TAB_SOURCES[tab].key].totalProducts])
+  );
+  const catalogLimit = Math.min(
+    Math.max(tabCounts[activeTab], HUB_PAGE_SIZE),
+    HUB_CATALOG_MAX
   );
 
-  // Tab counts
-  const tabCounts = useMemo(() => ({
-    'Live': liveProducts.totalProducts || liveProducts.data?.length || 0,
-    'In Draft': draftProducts.totalProducts || draftProducts.data?.length || 0,
-    'Admin Review': pendingProducts.totalProducts || pendingProducts.data?.length || 0,
-    'Delist': delistProducts.totalProducts || delistProducts.data?.length || 0,
-    'Rejected': rejectedProducts.totalProducts || rejectedProducts.data?.length || 0,
-    'All': allProducts.totalProducts || allProducts.data?.length || 0,
-  }), [liveProducts, draftProducts, pendingProducts, delistProducts, rejectedProducts, allProducts]);
-
   useEffect(() => {
-    if (authLoading || !isAuthenticated) {
-      return undefined;
-    }
+    if (!isReady) return undefined;
 
     if (!needsHubCatalog) {
       setHubCatalog([]);
       setHubCatalogLoading(false);
-      return undefined;
-    }
-
-    const fetcher = TAB_PRODUCT_FETCHERS[activeTab];
-    if (!fetcher) {
       return undefined;
     }
 
@@ -376,11 +292,11 @@ export default function SellerHub() {
     void (async () => {
       setHubCatalogLoading(true);
       try {
-        const catalogLimit = Math.min(
-          Math.max(tabCounts[activeTab] || HUB_PAGE_SIZE, HUB_PAGE_SIZE),
-          HUB_SEARCH_CATALOG_MAX
-        );
-        const response = await fetcher(1, apiListingTypeParam, catalogLimit);
+        const response = await TAB_SOURCES[activeTab].request({
+          type: apiListingTypeParam,
+          limit: catalogLimit,
+          search,
+        });
         if (cancelled) return;
         const items = response.data?.products || response.data?.product || [];
         setHubCatalog(Array.isArray(items) ? items : []);
@@ -401,34 +317,19 @@ export default function SellerHub() {
     };
   }, [
     needsHubCatalog,
-    debouncedHubSearch,
+    search,
     activeTab,
     apiListingTypeParam,
-    authLoading,
-    isAuthenticated,
+    isReady,
     refreshTrigger,
-    tabCounts,
-    selectedType,
-    selectedListingType,
+    catalogLimit,
   ]);
 
-  const matchedProducts = useMemo(() => {
-    const source = needsHubCatalog ? hubCatalog : tabProducts;
-    let filtered = filterSellerHubProducts(source, hubFilterOptions);
-    if (isSearchActive) {
-      filtered = filtered.filter((product) =>
-        productMatchesHubSearch(product, debouncedHubSearch)
-      );
-    }
-    return filtered;
-  }, [
-    needsHubCatalog,
-    hubCatalog,
-    tabProducts,
-    hubFilterOptions,
-    isSearchActive,
-    debouncedHubSearch,
-  ]);
+  const matchedProducts = useMemo(
+    () => filterSellerHubProducts(needsHubCatalog ? hubCatalog : tabProducts, hubFilterOptions),
+    [needsHubCatalog, hubCatalog, tabProducts, hubFilterOptions]
+  );
+  const matchTotal = needsHubCatalog ? matchedProducts.length : currentTabData.matchCount;
 
   const displayProducts = useMemo(() => {
     if (!needsHubCatalog) {
@@ -460,6 +361,7 @@ export default function SellerHub() {
     dispatch(setActiveTab(tab));
     setCurrentPage(1);
     setHubSearch('');
+    setDebouncedHubSearch('');
   };
 
   // Handle page change
@@ -489,7 +391,6 @@ export default function SellerHub() {
       setDeleteDialogOpen(false);
       setProductToDelete(null);
       dispatch(triggerRefresh());
-      fetchCurrentTabData(currentPage, apiListingTypeParam);
     } catch (error) {
       toast.error(error || 'Failed to delete product');
     } finally {
@@ -511,7 +412,6 @@ export default function SellerHub() {
       })).unwrap();
       toast.success('Product relisted successfully');
       dispatch(triggerRefresh());
-      fetchCurrentTabData(currentPage, apiListingTypeParam);
     } catch (error) {
       toast.error(error || 'Failed to relist product');
     }
@@ -529,7 +429,6 @@ export default function SellerHub() {
       })).unwrap();
       toast.success('Product delisted successfully');
       dispatch(triggerRefresh());
-      fetchCurrentTabData(currentPage, apiListingTypeParam);
     } catch (error) {
       toast.error(error || 'Failed to delist product');
     }
@@ -754,9 +653,9 @@ export default function SellerHub() {
         </div>
         {hubSearch.trim() || isHubFilterActive ? (
           <p className="text-xs text-muted-foreground mt-2 text-center">
-            {hubCatalogLoading
+            {activeLoading
               ? 'Loading listings for search and filters…'
-              : `Showing ${matchedProducts.length} match${matchedProducts.length === 1 ? '' : 'es'} in this tab${isHubFilterActive && !hubSearch.trim() ? ' for the selected filters' : ''}.`}
+              : `Showing ${matchTotal} match${matchTotal === 1 ? '' : 'es'} in this tab${isHubFilterActive && !hubSearch.trim() ? ' for the selected filters' : ''}.`}
           </p>
         ) : null}
       </div>
@@ -823,7 +722,7 @@ export default function SellerHub() {
             </div>
           )}
         </>
-      ) : !activeLoading && hubSearch.trim() && matchedProducts.length === 0 ? (
+      ) : !loadError && hubSearch.trim() ? (
         <div className="empty-state" data-testid="sellerhub-search-empty">
           <Package className="empty-state-icon" />
           <p className="empty-state-text">No listings match your search.</p>
@@ -837,12 +736,7 @@ export default function SellerHub() {
             Clear search
           </Button>
         </div>
-      ) : !activeLoading && isHubFilterActive && matchedProducts.length === 0 ? (
-        <div className="empty-state" data-testid="sellerhub-filter-empty">
-          <Package className="empty-state-icon" />
-          <p className="empty-state-text">No listings match your filters.</p>
-        </div>
-      ) : !activeLoading && !needsHubCatalog && (tabProducts || []).length > 0 && fullyFilteredProducts?.length === 0 ? (
+      ) : !loadError && isHubFilterActive ? (
         <div className="empty-state" data-testid="sellerhub-filter-empty">
           <Package className="empty-state-icon" />
           <p className="empty-state-text">No listings match your filters.</p>
@@ -854,7 +748,7 @@ export default function SellerHub() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => fetchCurrentTabData(currentPage, apiListingTypeParam)}
+            onClick={loadCurrentTab}
             className="mt-4"
           >
             Try again
