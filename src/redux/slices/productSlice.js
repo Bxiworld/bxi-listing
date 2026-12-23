@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { productApi } from '../../utils/api';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 // Initial state
 const initialState = {
@@ -87,7 +88,7 @@ export const fetchLiveProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch live products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch live products'));
     }
   }
 );
@@ -104,7 +105,7 @@ export const fetchDraftProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch draft products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch draft products'));
     }
   }
 );
@@ -121,7 +122,7 @@ export const fetchAllProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch all products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch all products'));
     }
   }
 );
@@ -138,7 +139,7 @@ export const fetchRejectedProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch rejected products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch rejected products'));
     }
   }
 );
@@ -155,7 +156,7 @@ export const fetchDelistProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch delist products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch delist products'));
     }
   }
 );
@@ -172,7 +173,7 @@ export const fetchPendingProducts = createAsyncThunk(
         currentPage: page,
       };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch pending products');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch pending products'));
     }
   }
 );
@@ -184,7 +185,7 @@ export const fetchProductById = createAsyncThunk(
       const response = await productApi.getProductById(id);
       return response.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch product');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch product'));
     }
   }
 );
@@ -197,7 +198,7 @@ export const fetchPendingAdminListingChanges = createAsyncThunk(
       return response.data || [];
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || 'Failed to fetch pending admin listing changes'
+        getApiErrorMessage(error, 'Failed to fetch pending admin listing changes')
       );
     }
   }
@@ -217,7 +218,7 @@ export const acceptAdminListingChange = createAsyncThunk(
       };
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || 'Failed to accept admin listing change'
+        getApiErrorMessage(error, 'Failed to accept admin listing change')
       );
     }
   }
@@ -237,7 +238,7 @@ export const rejectAdminListingChange = createAsyncThunk(
       };
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || 'Failed to reject admin listing change'
+        getApiErrorMessage(error, 'Failed to reject admin listing change')
       );
     }
   }
@@ -250,7 +251,7 @@ export const deleteProduct = createAsyncThunk(
       await productApi.deleteProduct(id);
       return id;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to delete product');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to delete product'));
     }
   }
 );
@@ -262,7 +263,7 @@ export const deleteDraftProduct = createAsyncThunk(
       await productApi.deleteDraftProduct(productId);
       return productId;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to delete draft');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to delete draft'));
     }
   }
 );
@@ -274,7 +275,7 @@ export const relistProduct = createAsyncThunk(
       await productApi.relistProduct(payload);
       return payload;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to relist');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to relist'));
     }
   }
 );
@@ -286,7 +287,7 @@ export const delistProduct = createAsyncThunk(
       await productApi.relistProduct(payload); // Using the same API endpoint
       return payload;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to delist');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to delist'));
     }
   }
 );

@@ -15,6 +15,7 @@ import {
     Chip,
     Button as MuiButton,
 } from '@mui/material';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { Label } from '../../components/ui/label';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -226,8 +227,8 @@ export default function HoardingTechInfo() {
                     maxOrderTimeslot: data.mediaVariation?.maxOrderTimeslot ?? "",
                     repetition: data.mediaVariation?.repetition ?? "",
                     dimensionSize: data.mediaVariation?.dimensionSize ?? "",
-                    minOrderQtyTimeline: data.mediaVariation?.minOrderQtyTimeline ?? "",
-                    maxOrderQtyTimeline: data.mediaVariation?.maxOrderQtyTimeline ?? "",
+                    minOrderQtyTimeline: data.mediaVariation?.minOrderQuantitytimeline ?? "",
+                    maxOrderQtyTimeline: data.mediaVariation?.maxOrderQuantitytimeline ?? "",
                     // For GST, timeline, adType: these are in react-hook-form, so use setValue (below)
                     supportingDocs: supportingDocsToCheckboxState(
                         data.WhatSupportingYouWouldGiveToBuyer,
@@ -330,8 +331,8 @@ export default function HoardingTechInfo() {
             ),
             OtherCost: OthercostFields,
             ProductFeatures: items,
-            GST: data?.mediaVariation?.GST,
-            ProductsVariantions: [getValues()?.mediaVariation],
+            GST: storeMediaAllData?.GST,
+            ProductsVariantions: [{ ...getValues()?.mediaVariation, GST: storeMediaAllData?.GST }],
             OtherInformationBuyerMustKnowOrRemarks: OtherInfoArray,
             mediaVariation: {
                 ...data?.mediaVariation,
@@ -339,7 +340,7 @@ export default function HoardingTechInfo() {
                 maxOrderQuantityunit: 1,
                 minOrderQuantitytimeline: storeMediaAllData?.minOrderQtyTimeline,
                 maxOrderQuantitytimeline: storeMediaAllData?.maxOrderQtyTimeline,
-                GST: '18',
+                GST: storeMediaAllData?.GST,
                 Timeline: data?.mediaVariation?.timeline ? `${data.mediaVariation.timeline} days` : 'Day',
                 HSN: storeMediaAllData?.HSN,
             },
@@ -471,7 +472,7 @@ export default function HoardingTechInfo() {
                     toast.error('Product not updated');
                 }
             } catch (error) {
-                toast.error(`Error in updating product ${error}`);
+                toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
             } finally {
                 setIsSubmitting(false);
             }

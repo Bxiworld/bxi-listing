@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { waitForSellerHandoff } from '../utils/api';
+import { canListProducts } from '../utils/memberAccess';
+import NoListingAccess from './guards/NoListingAccess';
 
 const LOGIN_URL = (
   process.env.REACT_APP_LOGIN_URL ||
@@ -32,7 +34,7 @@ function getEntrySource() {
  * (not a hardcoded production host).
  */
 export function AuthGuard({ children }) {
-  const { isAuthenticated, loading } = useAuthUser();
+  const { user, isAuthenticated, loading } = useAuthUser();
   const [handoffSettled, setHandoffSettled] = useState(false);
 
   useEffect(() => {
@@ -72,6 +74,8 @@ export function AuthGuard({ children }) {
     window.location.href = `${loginBase}?redirect=${encodeURIComponent(returnTo)}`;
     return null;
   }
+
+  if (isAuthenticated && !canListProducts(user)) return <NoListingAccess />;
 
   return children;
 }

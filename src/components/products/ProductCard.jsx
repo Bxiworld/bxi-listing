@@ -20,15 +20,16 @@ const statusConfig = {
   'Live': { label: 'Live', className: 'live', color: 'bg-emerald-100 text-emerald-700' },
   'In Draft': { label: 'Draft', className: 'draft', color: 'bg-amber-100 text-amber-700' },
   'Draft': { label: 'Draft', className: 'draft', color: 'bg-amber-100 text-amber-700' },
-  'Review': { label: 'In Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
   'In Review': { label: 'In Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
   'indraft': { label: 'In Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
   'Indraft': { label: 'In Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
   'pendingapproval': { label: 'Admin Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
   'Pending': { label: 'Admin Review', className: 'pending', color: 'bg-blue-100 text-blue-700' },
+  'Review': { label: 'Changes needed', className: 'pending', color: 'bg-amber-100 text-amber-800' },
   'Rejected': { label: 'Rejected', className: 'rejected', color: 'bg-red-100 text-red-700' },
   'delist': { label: 'Delisted', className: 'delist', color: 'bg-gray-100 text-gray-600' },
   'Delist': { label: 'Delisted', className: 'delist', color: 'bg-gray-100 text-gray-600' },
+  'Expiry': { label: 'Expired', className: 'delist', color: 'bg-gray-100 text-gray-600' },
 };
 
 const defaultImage = 'https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/brandWorldLogoWithBG.png';
@@ -41,6 +42,41 @@ const isLiveListingStatus = (uploadStatus) => {
 const isDelistedListingStatus = (uploadStatus) =>
   String(uploadStatus || '').trim().toLowerCase() === 'delist';
 
+/** What BXI said about this listing, or why it is off the marketplace. */
+const getStatusNote = (product) => {
+  const status = String(product?.ProductUploadStatus || '').trim();
+  switch (status) {
+    case 'Rejected':
+      return {
+        title: 'Why BXI rejected it',
+        text: product.rejectionReason || 'No reason was given. Please contact BXI support.',
+        className: 'bg-red-50 border-red-200 text-red-900',
+      };
+    case 'Review':
+      return {
+        title: 'BXI asked for changes',
+        text: product.reviewReason || 'No details were given. Please contact BXI support.',
+        className: 'bg-amber-50 border-amber-200 text-amber-900',
+      };
+    case 'Expiry':
+      return {
+        title: 'Listing period ended',
+        text: 'Edit this listing and submit it again to sell it.',
+        className: 'bg-gray-50 border-gray-200 text-gray-800',
+      };
+    case 'Delist':
+      return product.DelistedBy === 'admin'
+        ? {
+            title: 'Delisted by BXI',
+            text: 'Please contact BXI support to list it again.',
+            className: 'bg-gray-50 border-gray-200 text-gray-800',
+          }
+        : null;
+    default:
+      return null;
+  }
+};
+
 export const ProductCard = ({
   product,
   companyType = 'Others',
@@ -50,6 +86,7 @@ export const ProductCard = ({
   pendingAdminChange,
   onReviewPendingChange,
   showActions = true,
+  isAdmin = false,
   tabType = 'Live'
 }) => {
   const navigate = useNavigate();
@@ -62,7 +99,6 @@ export const ProductCard = ({
     VoucherImages,
     ProductsVariantions,
     reviewReasonNavigation,
-    reviewReason,
   } = product || {};
 
   const voucherRow = isVoucherListing(product);
@@ -129,8 +165,12 @@ export const ProductCard = ({
     (tabType === 'Live' || (tabType === 'All' && isLiveListingStatus(ProductUploadStatus)));
   const showRelistButton =
     Boolean(onRelist) &&
-    (tabType === 'Delist' || (tabType === 'All' && isDelistedListingStatus(ProductUploadStatus)));
-  const showEditButton = tabType !== 'Delist' && !showDelistButton && !showRelistButton;
+    isDelistedListingStatus(ProductUploadStatus) &&
+    (isAdmin || product?.DelistedBy !== 'admin') &&
+    (tabType === 'Delist' || tabType === 'All');
+  const showEditButton =
+    !isDelistedListingStatus(ProductUploadStatus) && !showDelistButton;
+  const statusNote = getStatusNote(product);
 
   return (
     <div className="product-card fade-in" data-testid={`product-card-${_id}`}>
@@ -255,13 +295,13 @@ export const ProductCard = ({
           </div>
         )}
 
-        {/* Review Section */}
-        {tabType === 'Admin Review' && (
-          <div className="product-card-review mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <h4 className="text-sm font-semibold text-blue-900 mb-2">Admin Review</h4>
-            <p className="text-sm text-blue-800 line-clamp-3">
-              {reviewReason || 'No review reason provided'}
-            </p>
+        {statusNote && (
+          <div
+            className={cn('mt-4 p-3 rounded-lg border', statusNote.className)}
+            data-testid={`status-note-${_id}`}
+          >
+            <h4 className="text-sm font-semibold mb-1">{statusNote.title}</h4>
+            <p className="text-sm whitespace-pre-line break-words">{statusNote.text}</p>
           </div>
         )}
       </div>

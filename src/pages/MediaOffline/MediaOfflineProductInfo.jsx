@@ -8,6 +8,7 @@ import {
   TextField,
   Chip,
 } from '@mui/material';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { Stack } from '@mui/system';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import Table from '@mui/material/Table';
@@ -361,8 +362,6 @@ const MediaProductInfo = () => {
     },
   });
 
-  console.log(errors, 'errors');
-
   const FetchProduct = async () => {
     // Don't fetch if ProductId is not available
     if (!ProductId) {
@@ -692,7 +691,6 @@ const MediaProductInfo = () => {
   };
 
   const updateProductTotextilestatus = handleSubmit((data) => {
-    console.log(data, 'data');
     const DiscountedPrice = Number(data?.mediaVariation?.DiscountedPrice);
     const PricePerUnit = Number(data?.mediaVariation?.PricePerUnit);
     const existingTags = Array.isArray(FetchedproductData?.tags)
@@ -773,7 +771,7 @@ const MediaProductInfo = () => {
         type: 'custom',
         message: 'Please select a region',
       });
-      toast.error('Please select a Region');
+      return toast.error('Please select a Region');
     }
 
     if (
@@ -785,7 +783,7 @@ const MediaProductInfo = () => {
         type: 'custom',
         message: 'Please select a state',
       });
-      toast.error('Please select a State');
+      return toast.error('Please select a State');
     }
 
     if (
@@ -797,7 +795,7 @@ const MediaProductInfo = () => {
         type: 'custom',
         message: 'Please select a city',
       });
-      toast.error('Please select a City');
+      return toast.error('Please select a City');
     }
     if (
       Number(data?.mediaVariation?.minOrderQuantityunit) >
@@ -815,8 +813,9 @@ const MediaProductInfo = () => {
     ) {
       setError('mediaVariation.maxOrderQuantitytimeline', {
         type: 'custom',
-        message: 'Max Order Quantity can not be less than Min Order Quantity',
+        message: 'Max Order Timeline can not be less than Min Order Timeline',
       });
+      return toast.error('Max Order Timeline can not be less than Min Order Timeline');
     }
     if (items?.length < 5) {
       return toast.error('Please Select Best Features ( Min 5 )');
@@ -841,7 +840,7 @@ const MediaProductInfo = () => {
           }
         },
         onError: (error) => {
-          toast.error('Something went wrong');
+          toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
         },
       });
     }
@@ -876,8 +875,6 @@ const MediaProductInfo = () => {
       void navigate('/sellerhub');
     }
   };
-
-  // console.log(mediaVariation, 'mediaVariation');
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] py-6 sm:py-8">

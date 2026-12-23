@@ -5,6 +5,7 @@ import React, {
   useRef,
   useCallback,
 } from "react";
+import { getApiErrorMessage } from '../../utils/apiError';
 import {
   useNavigate,
   useParams,
@@ -918,10 +919,10 @@ export const GeneralInformation = ({ category }) => {
       }
       void navigate(targetPath);
     } catch (error) {
-      const errorText =
-        error?.response?.data?.message ||
-        error?.message ||
-        "Failed to save. Please try again.";
+      const errorText = getApiErrorMessage(
+        error,
+        error?.message || "Failed to save. Please try again.",
+      );
       if (
         String(errorText).includes("SellerCompanyId") ||
         String(errorText).includes("PostedBy")
@@ -2925,9 +2926,7 @@ export const ProductInfo = ({ category }) => {
       void navigate(`/${category}/${nextPath}/${id}`);
     } catch (error) {
       toast.error(
-        error?.response?.data?.message ||
-        error?.message ||
-        "Failed to save. Please try again.",
+        getApiErrorMessage(error, error?.message || "Failed to save. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
@@ -5249,9 +5248,7 @@ export const TechInfo = ({ category }) => {
       void navigate(targetPath);
     } catch (error) {
       toast.error(
-        error?.response?.data?.message ||
-        error?.message ||
-        "Failed to save. Please try again.",
+        getApiErrorMessage(error, error?.message || "Failed to save. Please try again."),
       );
     } finally {
       setIsSubmitting(false);

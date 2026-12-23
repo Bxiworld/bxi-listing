@@ -8,6 +8,7 @@ import {
   TextField,
   Chip,
 } from '@mui/material';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { Stack } from '@mui/system';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import Table from '@mui/material/Table';
@@ -1435,7 +1436,9 @@ const MediaProductInfo = () => {
             void navigate(`/mediaonline/tech-info/${id}`);
           }
         },
-        onError: (error) => { },
+        onError: (error) => {
+          toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
+        },
       });
     }
   });

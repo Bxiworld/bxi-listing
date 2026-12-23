@@ -1,4 +1,5 @@
 import { Box, Typography, TextField } from '@mui/material';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { Stack } from '@mui/system';
 import { useUpdateProductQuery } from './ProductHooksQuery';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -268,7 +269,9 @@ export default function TechInfo() {
             void navigate(`/mediaoffline/go-live/${ProductId}`);
           }
         },
-        onError: () => {},
+        onError: (error) => {
+          toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
+        },
       });
     } catch (error) {
       return error;

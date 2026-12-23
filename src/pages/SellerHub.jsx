@@ -329,7 +329,7 @@ export default function SellerHub() {
   };
 
   const currentTabData = getCurrentTabData();
-  const { data: products, totalProducts, totalPages, loading } = currentTabData;
+  const { data: products, totalPages, loading, error: loadError } = currentTabData;
   const tabProducts = useMemo(() => {
     if (activeTab !== 'In Draft') return products || [];
     return (products || []).filter(passesSellerHubDraftTabListing);
@@ -500,7 +500,7 @@ export default function SellerHub() {
   const handleRelist = async (product) => {
     if (!product?._id) return;
     if (
-      !window.confirm('Relist this listing? It will return to live after approval where applicable.')
+      !window.confirm('Relist this listing? Buyers will see it in the marketplace again.')
     ) {
       return;
     }
@@ -775,6 +775,7 @@ export default function SellerHub() {
                 product={product}
                 companyType={companyType}
                 tabType={activeTab}
+                isAdmin={isAdmin}
                 pendingAdminChange={pendingAdminChangeByProductId[String(product?._id)]}
                 onReviewPendingChange={handleReviewPendingChange}
                 onDelete={handleDeleteClick}
@@ -845,6 +846,19 @@ export default function SellerHub() {
         <div className="empty-state" data-testid="sellerhub-filter-empty">
           <Package className="empty-state-icon" />
           <p className="empty-state-text">No listings match your filters.</p>
+        </div>
+      ) : loadError ? (
+        <div className="empty-state" data-testid="sellerhub-load-error">
+          <Package className="empty-state-icon" />
+          <p className="empty-state-text">We could not load your listings. Please try again.</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fetchCurrentTabData(currentPage, apiListingTypeParam)}
+            className="mt-4"
+          >
+            Try again
+          </Button>
         </div>
       ) : (
         <div className="empty-state" data-testid="empty-state">

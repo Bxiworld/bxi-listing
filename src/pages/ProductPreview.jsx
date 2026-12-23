@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { getApiErrorMessage } from '../utils/apiError';
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Scale,
@@ -42,6 +43,7 @@ import {
 import RealEstateSummary from "../components/realestate/RealEstateSummary";
 import { productApi, keyFeatureApi } from "../utils/api";
 import useAuthUser from "../hooks/useAuthUser";
+import { resolveSellerHubRoute } from "../utils/sellerHubNavigation";
 import { toast } from "sonner";
 import BXIIcon from "../assets/BXI_COIN.png";
 import BXITokenIcon from "../assets/bxi-token.svg";
@@ -93,19 +95,6 @@ function shouldHideMinMaxOrderTimelineForMediaPreview(product) {
 
 const defaultImage =
   "https://images.unsplash.com/photo-1612538498488-226257115cc4?w=400&h=400&fit=crop";
-
-const CATEGORY_TO_SLUG = {
-  Textile: "textile",
-  "Office Supply": "officesupply",
-  Lifestyle: "lifestyle",
-  Others: "others",
-  Electronics: "electronics",
-  "Real Estate": "realestate",
-  FMCG: "fmcg",
-  Mobility: "mobility",
-  QSR: "restaurant",
-  Media: "mediaonline",
-};
 
 function formatPrice(value) {
   if (value == null || value === "") return "N/A";
@@ -615,7 +604,7 @@ export default function ProductPreview() {
   const sizeChartFullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const navigate = useNavigate();
   const { id } = useParams();
-  const { isAdmin } = useAuthUser();
+  const { isAdmin, companyType } = useAuthUser();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -716,24 +705,17 @@ export default function ProductPreview() {
     };
   }, [product]);
 
+  /** Back to the step before the preview: voucher design, or photos. */
   const handleBack = () => {
-    if (
-      product &&
-      (product.Hoarding_list_id ||
-        String(product.ProductSubCategoryName || "")
-          .toLowerCase()
-          .includes("hoard"))
-    ) {
-      void navigate(`/mediaonline/go-live/${id}?from=hoarding`);
-      return;
-    }
-    const cat = product?.ProductCategoryName;
-    const slug = CATEGORY_TO_SLUG[cat];
-    if (slug) {
-      void navigate(`/${slug}/go-live/${id}`);
-    } else {
-      void navigate("/sellerhub");
-    }
+    void navigate(
+      resolveSellerHubRoute({
+        product,
+        companyType: isAdmin ? "Admin" : companyType,
+        action: "edit",
+        reviewReasonNavigation:
+          product?.ListingType === "Voucher" ? "voucherdesign" : "golive",
+      }),
+    );
   };
 
   const handleUpload = () => {
@@ -755,11 +737,14 @@ export default function ProductPreview() {
         );
         setTimeout(() => navigate("/sellerhub"), 2000);
       })
-      .catch(() => {
+      .catch((error) => {
         toast.error(
-          isVoucherListing
-            ? "Failed to upload voucher"
-            : "Failed to upload products",
+          getApiErrorMessage(
+            error,
+            isVoucherListing
+              ? "Failed to upload voucher"
+              : "Failed to upload products",
+          ),
         );
       })
       .finally(() => setUploading(false));

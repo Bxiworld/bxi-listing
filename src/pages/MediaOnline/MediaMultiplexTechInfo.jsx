@@ -17,6 +17,7 @@ import {
   TableBody,
   Chip,
 } from '@mui/material';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { Stack } from '@mui/system';
 import Dialog from '@mui/material/Dialog';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
@@ -625,6 +626,7 @@ export default function MediaMultiplexTechInfo() {
         message: 'Max Order Quantity cannot be less than Min Order Quantity',
       });
       toast.error('Max Order Quantity cannot be less than Min Order Quantity');
+      return;
     }
 
     // Min/Max Timeline validation
@@ -632,6 +634,7 @@ export default function MediaMultiplexTechInfo() {
     const maxTimeline = Number(storeMediaAllData?.maxOrderQtyTimeline);
     if (minTimeline > maxTimeline) {
       toast.error('Max Order Timeline cannot be less than Min Order Timeline');
+      return;
     }
 
     // Min/Max Timeslot validation
@@ -639,6 +642,7 @@ export default function MediaMultiplexTechInfo() {
     const maxSlot = Number(storeMediaAllData?.maxOrderTimeslot);
     if (minSlot > maxSlot) {
       toast.error('Max Timeslot cannot be less than Min Timeslot');
+      return;
     }
 
     // Product Features validation
@@ -673,6 +677,7 @@ export default function MediaMultiplexTechInfo() {
         message: 'Max Order Quantity can not be less than Min Order Quantity',
       });
       toast.error('Max Order Quantity cannot be less than Min Order Quantity');
+      return;
     }
 
     if (
@@ -684,6 +689,7 @@ export default function MediaMultiplexTechInfo() {
         message: 'Max Order Quantity can not be less than Min Order Quantity',
       });
       toast.error('Max Order Quantity cannot be less than Min Order Quantity');
+      return;
     }
     if (items?.length < 5) {
       return toast.error('Please Select Best Features ( Min 5 )');
@@ -715,7 +721,7 @@ export default function MediaMultiplexTechInfo() {
           }
         })
         .catch(error => {
-          toast.error(`Error in updating product ${error}`);
+          toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
         });
     }
   });
