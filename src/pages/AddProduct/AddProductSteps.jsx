@@ -1600,8 +1600,10 @@ export const ProductInfo = ({ category }) => {
 
   // Manufacturing & Expiry Dates
   const [manufacturingDate, setManufacturingDate] = useState(null);
+  const manufacturingDateInputRef = useRef(null);
   const [hasExpiryDate, setHasExpiryDate] = useState(false);
   const [expiryDate, setExpiryDate] = useState(null);
+  const expiryDateInputRef = useRef(null);
 
   // Variation edit state
   const [editVariationIndex, setEditVariationIndex] = useState(null);
@@ -2498,11 +2500,18 @@ export const ProductInfo = ({ category }) => {
       ? format(dateValue, "yyyy-MM-dd")
       : "";
   const parseInputDate = (value) => {
-    if (!value) return null;
-    const [year, month, day] = String(value).split("-").map(Number);
-    if (!year || !month || !day) return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+    if (!match) return null;
+    const [, yearText, monthText, dayText] = match;
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const day = Number(dayText);
     const parsed = new Date(year, month - 1, day);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
+    return parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+      ? parsed
+      : null;
   };
 
   const {
@@ -2593,10 +2602,18 @@ export const ProductInfo = ({ category }) => {
           setProductsVariations(data.ProductsVariantions);
         }
         if (data.ManufacturingDate) {
-          setManufacturingDate(new Date(data.ManufacturingDate));
+          const savedManufacturingDate = new Date(data.ManufacturingDate);
+          setManufacturingDate(savedManufacturingDate);
+          if (manufacturingDateInputRef.current) {
+            manufacturingDateInputRef.current.value = format(savedManufacturingDate, "yyyy-MM-dd");
+          }
         }
         if (data.ExpiryDate) {
-          setExpiryDate(new Date(data.ExpiryDate));
+          const savedExpiryDate = new Date(data.ExpiryDate);
+          setExpiryDate(savedExpiryDate);
+          if (expiryDateInputRef.current) {
+            expiryDateInputRef.current.value = format(savedExpiryDate, "yyyy-MM-dd");
+          }
           setHasExpiryDate(true);
         }
 
@@ -4486,15 +4503,18 @@ export const ProductInfo = ({ category }) => {
                         {/* Row 2 / mobile: manufacturing date */}
                         <div className="md:col-start-1 md:row-start-2">
                           <Input
+                            ref={manufacturingDateInputRef}
                             type="date"
                             className="w-full"
                             max={format(new Date(), "yyyy-MM-dd")}
-                            value={toInputDateValue(manufacturingDate)}
-                            onChange={(e) =>
-                              setManufacturingDate(
-                                parseInputDate(e.target.value),
-                              )
-                            }
+                            defaultValue={toInputDateValue(manufacturingDate)}
+                            onChange={(e) => {
+                              const parsedDate = parseInputDate(e.target.value);
+                              if (parsedDate) setManufacturingDate(parsedDate);
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value) setManufacturingDate(null);
+                            }}
                           />
                         </div>
 
@@ -4525,17 +4545,18 @@ export const ProductInfo = ({ category }) => {
                         <div className="md:col-start-2 md:row-start-2">
                           {(category === "fmcg" || hasExpiryDate) && (
                             <Input
+                              ref={expiryDateInputRef}
                               type="date"
                               className="w-full"
-                              min={
-                                manufacturingDate
-                                  ? format(manufacturingDate, "yyyy-MM-dd")
-                                  : format(new Date(), "yyyy-MM-dd")
-                              }
-                              value={toInputDateValue(expiryDate)}
-                              onChange={(e) =>
-                                setExpiryDate(parseInputDate(e.target.value))
-                              }
+                              min={toInputDateValue(manufacturingDate) || format(new Date(), "yyyy-MM-dd")}
+                              defaultValue={toInputDateValue(expiryDate)}
+                              onChange={(e) => {
+                                const parsedDate = parseInputDate(e.target.value);
+                                if (parsedDate) setExpiryDate(parsedDate);
+                              }}
+                              onBlur={(e) => {
+                                if (!e.target.value) setExpiryDate(null);
+                              }}
                             />
                           )}
                         </div>
