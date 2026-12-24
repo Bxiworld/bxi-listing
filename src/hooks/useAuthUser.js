@@ -69,7 +69,6 @@ const loadSession = async () => {
   if (new URLSearchParams(window.location.search).get('source') === 'dashboard') {
     try {
       sessionStorage.removeItem('admintoken');
-      sessionStorage.removeItem('listing_entry_admintoken');
       localStorage.removeItem('admintoken');
     } catch {
       /* ignore */

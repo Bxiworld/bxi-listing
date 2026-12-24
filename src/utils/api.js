@@ -19,6 +19,7 @@ const API_BASE_URL = (process.env.REACT_APP_API_URL || 'https://apiv1production.
 // address bar. The code is stripped from the URL immediately and is rejected on
 // any replay. `sellertoken` is still read for backward-compat during rollout.
 const SELLER_TOKEN_KEY = 'bxi_auth_token';
+const ADMIN_TOKEN_KEY = 'admintoken';
 
 // Resolves once any pending handoff-code exchange has completed. API calls await
 // it so the Authorization header is set before the first authenticated request.
@@ -41,6 +42,12 @@ const stripUrlParams = (keys) => {
   }
 };
 
+/** An admin (Brand World) and a seller login never exist side by side. */
+const storeSession = (token, isAdmin) => {
+  sessionStorage.removeItem(isAdmin ? SELLER_TOKEN_KEY : ADMIN_TOKEN_KEY);
+  sessionStorage.setItem(isAdmin ? ADMIN_TOKEN_KEY : SELLER_TOKEN_KEY, token);
+};
+
 const captureAuthFromUrl = () => {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -59,7 +66,7 @@ const captureAuthFromUrl = () => {
             { headers: { bxiapikey: BXI_API_KEY } }
           );
           const token = res?.data?.token;
-          if (token) sessionStorage.setItem(SELLER_TOKEN_KEY, token);
+          if (token) storeSession(token, res.data.isAdmin === true);
         } catch (e) {
           // Invalid / expired / already-used code — leave no token; the app will
           // then require its own login instead of granting replayed access.
@@ -71,6 +78,13 @@ const captureAuthFromUrl = () => {
     if (legacyToken) {
       sessionStorage.setItem(SELLER_TOKEN_KEY, legacyToken);
       stripUrlParams(['sellertoken']);
+    }
+
+    // Links from an admin panel that is not updated yet.
+    const legacyAdminToken = params.get('admintoken');
+    if (legacyAdminToken) {
+      storeSession(legacyAdminToken, true);
+      stripUrlParams(['admintoken']);
     }
   } catch (e) {
     console.error('[API] Error capturing auth from URL:', e);
@@ -91,23 +105,14 @@ const getSellerToken = () => {
   }
 };
 
-// Admin token: URL first, then sessionStorage only (never localStorage).
-// localStorage on the listing origin persists across users/sessions and caused sellers to inherit admin context.
+// Admin token: this tab only (never localStorage, which outlives the visit and
+// made sellers inherit an admin's login).
 const getAdminToken = () => {
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const tokenFromUrl = urlParams.get('admintoken');
-
-    if (tokenFromUrl) {
-      sessionStorage.setItem('admintoken', tokenFromUrl);
-      return tokenFromUrl;
-    }
-
-    return sessionStorage.getItem('admintoken');
+    return sessionStorage.getItem(ADMIN_TOKEN_KEY);
   } catch (e) {
-    console.error('[API] Error getting admin token:', e);
+    return null;
   }
-  return null;
 };
 
 // Create axios instance with base configuration (BXI mounts routes at root, no /api)

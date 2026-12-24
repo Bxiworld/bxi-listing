@@ -11,10 +11,7 @@ export default function ListingAccessGuard({ kind, category, children }) {
   let hasAdminToken = false;
   if (typeof window !== 'undefined') {
     try {
-      hasAdminToken = !!(
-        window.sessionStorage.getItem('admintoken') ||
-        window.sessionStorage.getItem('listing_entry_admintoken')
-      );
+      hasAdminToken = !!window.sessionStorage.getItem('admintoken');
     } catch {
       hasAdminToken = false;
     }

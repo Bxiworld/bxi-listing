@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 
 const SOURCE_KEY = 'listing_entry_source';
 const COMPANY_TYPE_KEY = 'listing_entry_company_type';
-const ADMIN_TOKEN_KEY = 'listing_entry_admintoken';
 
 export default function useListingEntryContext() {
   const location = useLocation();
@@ -21,12 +20,10 @@ export default function useListingEntryContext() {
     const params = new URLSearchParams(location.search);
     const source = normalizeParamValue(params.get('source'));
     const companyType = normalizeParamValue(params.get('companyType'));
-    const adminToken = normalizeParamValue(params.get('admintoken'));
 
     if (source === 'dashboard') {
       try {
         sessionStorage.removeItem('admintoken');
-        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
         localStorage.removeItem('admintoken');
       } catch (e) {
         console.warn('Failed to clear admin listing session', e);
@@ -38,14 +35,6 @@ export default function useListingEntryContext() {
     }
     if (companyType) {
       sessionStorage.setItem(COMPANY_TYPE_KEY, companyType);
-    }
-    if (adminToken) {
-      try {
-        sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
-        sessionStorage.setItem('admintoken', adminToken);
-      } catch (e) {
-        console.warn('Failed to persist admin token for listing entry context', e);
-      }
     }
   }, [location.search]);
 
