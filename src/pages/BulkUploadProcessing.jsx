@@ -1,17 +1,20 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { useNavigate, useLocation, useParams, Navigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
+  AlertTriangle,
+  ArrowRight,
   CheckCircle2,
+  Download,
+  FileCheck2,
   FileSpreadsheet,
   Loader2,
   Mail,
-  AlertTriangle,
-  Download,
-  Upload,
-  X,
-  Circle,
+  Sparkles,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { ListingChoicePage } from '../components/ListingChoice';
+import { ERROR_BOX, FormCard, OUTLINE_BUTTON, PRIMARY_BUTTON } from '../components/ListingFormParts';
+import { getStepCategoryName } from '../components/ProductStepLayout';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -21,9 +24,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { bulkUploadApi } from '../utils/api';
+import { FilePick } from '../components/VoucherStoreFields';
 import { cn } from '../lib/utils';
-import { toast } from 'sonner';
+import { bulkUploadApi } from '../utils/api';
 
 function formatValidationError(err) {
   if (err == null) return '';
@@ -42,124 +45,83 @@ function formatValidationError(err) {
 
 const POLL_MS = 5000;
 
-/** @typedef {'complete' | 'active' | 'upcoming' | 'error'} StepStatus */
+const STEP_STATUS = {
+  complete: { label: 'Done', className: 'bg-[#DCFCE7] text-[#15803D]' },
+  active: { label: 'In progress', className: 'bg-[#FCE7F3] text-[#A03375]' },
+  // The seller has something to do, nothing is running.
+  todo: { label: 'Your turn', className: 'bg-[#C64091] text-white' },
+  error: { label: 'Needs attention', className: 'bg-[#FEF3C7] text-[#92400E]' },
+  upcoming: { label: 'Waiting', className: 'border border-[#E2E8F0] bg-white text-[#334155]' },
+};
+const RAIL = {
+  complete: 'bg-[#15803D]',
+  active: 'bg-[#C64091] animate-pulse motion-reduce:animate-none',
+  todo: 'bg-[#C64091]',
+  error: 'bg-[#F59E0B]',
+  upcoming: 'bg-[#E2E8F0]',
+};
 
-function connectorClassAfterStep(leftStepStatus) {
-  if (leftStepStatus === 'complete') return 'bg-emerald-400';
-  if (leftStepStatus === 'error') return 'bg-amber-400';
-  return 'bg-gray-200';
-}
-
-function HorizontalStepTrack({ steps }) {
+const ProgressCard = ({ steps, fileName, jobId }) => {
+  const doneCount = steps.filter((step) => step.status === 'complete').length;
   return (
-    <div
-      className="rounded-xl border border-gray-100 bg-white px-3 py-5 sm:px-6 sm:py-6 overflow-x-auto"
-      role="list"
-      aria-label="Bulk upload progress"
-    >
-      <div className="flex items-center w-full min-w-[300px] sm:min-w-[520px]">
-        {steps.map((step, i) => (
-          <React.Fragment key={step.key}>
-            <div
-              className="flex flex-col items-center shrink-0 w-[4.25rem] sm:w-28"
-              role="listitem"
-            >
-              <div
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors',
-                  step.status === 'complete' &&
-                  'border-emerald-200 bg-emerald-50 text-emerald-700',
-                  step.status === 'active' &&
-                  'border-[#C64091]/50 bg-[#FCE7F3] text-[#C64091] ring-2 ring-[#C64091]/15',
-                  step.status === 'error' &&
-                  'border-amber-200 bg-amber-50 text-amber-800',
-                  step.status === 'upcoming' && 'border-gray-200 bg-gray-50 text-gray-400',
-                )}
-              >
-                {step.status === 'complete' ? (
-                  <CheckCircle2 className="h-5 w-5" />
-                ) : step.status === 'active' ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : step.status === 'error' ? (
-                  <AlertTriangle className="h-5 w-5" />
-                ) : (
-                  <Circle className="h-4 w-4" />
-                )}
-              </div>
-              <span className="text-[10px] sm:text-xs font-semibold text-center mt-2.5 leading-tight text-gray-800 px-0.5">
-                {step.shortLabel}
-              </span>
-            </div>
-            {i < steps.length - 1 && (
-              <div
-                className={cn(
-                  'flex-1 h-1 mx-1 sm:mx-2 rounded-full min-w-[0.75rem] shrink',
-                  connectorClassAfterStep(step.status),
-                )}
-                aria-hidden
-              />
-            )}
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function StepDetailCard({ stepNumber, title, description, status, children }) {
-  return (
-    <section
-      className={cn(
-        'rounded-xl border bg-white p-4 sm:p-5 shadow-sm flex flex-col min-h-0 min-w-0 h-full',
-        status === 'active' && 'border-[#C64091]/35 shadow-md ring-1 ring-[#C64091]/10',
-        status === 'error' && 'border-amber-200/80',
-        status === 'complete' && 'border-emerald-100',
-        status === 'upcoming' && 'border-gray-100 bg-gray-50/40',
-      )}
-      aria-current={status === 'active' ? 'step' : undefined}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-            Step {stepNumber}
-          </p>
-          <h2
-            className="text-base font-bold text-gray-900 mt-0.5 leading-snug"
-            style={{ fontFamily: 'Manrope, sans-serif' }}
-          >
-            {title}
-          </h2>
-          {description && (
-            <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">{description}</p>
-          )}
+    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5" aria-label="Progress">
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#DCFCE7] text-[#15803D]">
+          <FileSpreadsheet className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="break-all text-sm font-semibold text-[#0F172A]">{fileName || 'Your file'}</p>
+          {jobId && <p className="break-all text-[13px] text-[#334155]">Job ID: {jobId}</p>}
         </div>
-        {status === 'complete' && (
-          <span className="text-[10px] font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full shrink-0">
-            Done
-          </span>
-        )}
-        {status === 'active' && (
-          <span className="text-[10px] font-medium text-[#C64091] bg-[#FCE7F3] px-2 py-0.5 rounded-full shrink-0">
-            In progress
-          </span>
-        )}
-        {status === 'error' && (
-          <span className="text-[10px] font-medium text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full shrink-0">
-            Needs attention
-          </span>
-        )}
-        {status === 'upcoming' && (
-          <span className="text-[10px] font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full shrink-0">
-            Waiting
-          </span>
-        )}
+        <p className="shrink-0 text-[13px] font-semibold text-[#0F172A]">
+          {doneCount} of {steps.length} done
+        </p>
       </div>
-      {children != null && children !== false && (
-        <div className="mt-3 text-sm flex-1 min-w-0 w-full">{children}</div>
-      )}
+      <ol className="mt-4 flex gap-2">
+        {steps.map((step) => (
+          <li key={step.label} className="min-w-0 flex-1" aria-current={step.status === 'active' ? 'step' : undefined}>
+            <span aria-hidden className={cn('block h-1.5 rounded-full', RAIL[step.status])} />
+            <span className="mt-2 block text-xs font-medium leading-4 text-[#0F172A] sm:text-[13px]">
+              {step.label}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
-}
+};
+
+const StepCard = ({ number, title, status, ...card }) => (
+  <FormCard
+    {...card}
+    title={
+      <>
+        <span className="block text-[13px] font-semibold text-[#A03375]">Step {number}</span>
+        {title}
+      </>
+    }
+    aside={
+      <span
+        className={cn(
+          'whitespace-nowrap rounded-md px-2 text-xs font-semibold leading-6',
+          STEP_STATUS[status].className,
+        )}
+      >
+        {STEP_STATUS[status].label}
+      </span>
+    }
+  />
+);
+
+const RowsChecked = ({ meta }) => {
+  const facts = [
+    meta?.validatedRows != null && `Rows checked: ${meta.validatedRows}`,
+    meta?.totalRows != null && `Total rows: ${meta.totalRows}`,
+  ].filter(Boolean);
+  return facts.length > 0 && <p className="text-[13px] text-[#334155]">{facts.join(' · ')}</p>;
+};
+
+const Spinner = () => <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />;
 
 export default function BulkUploadProcessing() {
   const navigate = useNavigate();
@@ -172,13 +134,11 @@ export default function BulkUploadProcessing() {
   // refresh / shared link / "come back later" still recovers the job by webhook id.
   const webhookId = state?.webhookId || params?.webhookId || null;
   const storeResponse = state?.storeResponse;
-  const fileName = state?.fileName;
-  const category = state?.category || 'product';
-
-  const categoryLabel = useMemo(
-    () => category.charAt(0).toUpperCase() + category.slice(1),
-    [category],
-  );
+  // Opened from a link: the name and the category come from the seller's own job list.
+  const [savedJob, setSavedJob] = useState(null);
+  const fileName = state?.fileName || savedJob?.file_name;
+  const category = state?.category || savedJob?.category || 'product';
+  const categoryLabel = category === 'product' ? '' : getStepCategoryName(category);
 
   const [processingPayload, setProcessingPayload] = useState(null);
   const [pollError, setPollError] = useState(null);
@@ -194,7 +154,6 @@ export default function BulkUploadProcessing() {
   const [reviewDone, setReviewDone] = useState(false);
   const [validationMeta, setValidationMeta] = useState(null);
   const [issuesModalOpen, setIssuesModalOpen] = useState(false);
-  const correctedInputRef = useRef(null);
 
   const hasTracking = Boolean(webhookId || jobId);
 
@@ -244,7 +203,7 @@ export default function BulkUploadProcessing() {
           data?.status === 'completed_with_errors' ||
           (data?.processing_complete && data?.can_proceed !== true);
         if (done && intervalId != null) {
-          clearInterval(intervalId);
+          window.clearInterval(intervalId);
           intervalId = null;
         }
       } catch (err) {
@@ -258,12 +217,29 @@ export default function BulkUploadProcessing() {
     };
 
     void poll();
-    intervalId = setInterval(poll, POLL_MS);
+    intervalId = window.setInterval(poll, POLL_MS);
     return () => {
       cancelled = true;
-      if (intervalId != null) clearInterval(intervalId);
+      if (intervalId != null) window.clearInterval(intervalId);
     };
   }, [hasTracking, webhookId, jobId]);
+
+  useEffect(() => {
+    if (state?.category || !webhookId) return undefined;
+    let cancelled = false;
+    bulkUploadApi
+      .getMyBulkUploads()
+      .then(({ data }) => {
+        const jobs = data?.jobs ?? [];
+        if (!cancelled) setSavedJob(jobs.find((job) => job.webhook_id === webhookId) ?? null);
+      })
+      .catch(() => {
+        // The page still shows the progress without them.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state?.category, webhookId]);
 
   const isComplete = processingPayload?.can_proceed === true;
   const isFailed = processingPayload?.needs_retry === true;
@@ -342,7 +318,7 @@ export default function BulkUploadProcessing() {
       } else if (processingPayload?.download_url) {
         try {
           fileName =
-            new URL(processingPayload.download_url).pathname.split('/').pop() || fileName;
+            new window.URL(processingPayload.download_url).pathname.split('/').pop() || fileName;
         } catch {
           /* keep default */
         }
@@ -360,7 +336,7 @@ export default function BulkUploadProcessing() {
       // With responseType:'blob', error bodies arrive as Blobs — read them back to JSON.
       let message = err?.message || 'Download failed. Please try again.';
       const data = err?.response?.data;
-      if (data instanceof Blob) {
+      if (data instanceof window.Blob) {
         try {
           message = JSON.parse(await data.text())?.message || message;
         } catch {
@@ -456,7 +432,7 @@ export default function BulkUploadProcessing() {
       } catch {
         /* ensure bulk_upload_files.webhook_response_id is set when possible */
       }
-      const formData = new FormData();
+      const formData = new window.FormData();
       formData.append('file', correctedFile);
       formData.append('webhook_id', webhookId);
       formData.append('category', category);
@@ -508,84 +484,18 @@ export default function BulkUploadProcessing() {
     stillProcessing ||
     (!isComplete && !isFailed && !completedWithIssues && !pollError);
 
-  const aiTerminal = Boolean(processingPayload) && !showSpinner;
   const hasDownload =
     Boolean(processingPayload?.download_url) &&
     (isComplete || completedWithIssues);
 
-  /** @type {StepStatus} */
-  const step1Status = 'complete';
-  /** @type {StepStatus} */
-  const step2Status = isFailed
-    ? 'error'
-    : showSpinner
-      ? 'active'
-      : aiTerminal
-        ? 'complete'
-        : 'active';
-  /** @type {StepStatus} */
-  const step3Status = showSpinner
-    ? 'upcoming'
-    : isFailed
-      ? 'error'
-      : hasDownload || isComplete || completedWithIssues
-        ? 'complete'
-        : 'active';
-  /** @type {StepStatus} */
-  const step4Status = !showCorrectedUpload
-    ? 'upcoming'
-    : correctedUploadOk
-      ? 'complete'
-      : correctedUploading
-        ? 'active'
-        : correctedValidationErrors.length > 0
-          ? 'error'
-          : 'active';
-
-  const railBase = [
-    {
-      key: 'submitted',
-      shortLabel: 'Submitted',
-      status: 'complete',
-    },
-    {
-      key: 'ai',
-      shortLabel: 'AI',
-      status:
-        step2Status === 'complete'
-          ? 'complete'
-          : step2Status === 'error'
-            ? 'error'
-            : 'active',
-    },
-    {
-      key: 'output',
-      shortLabel: 'Output',
-      status:
-        step3Status === 'upcoming'
-          ? 'upcoming'
-          : step3Status === 'error'
-            ? 'error'
-            : 'complete',
-    },
-  ];
-  const railSteps = showCorrectedUpload
-    ? [
-      ...railBase,
-      {
-        key: 'validate',
-        shortLabel: 'Validate',
-        status:
-          step4Status === 'complete'
-            ? 'complete'
-            : step4Status === 'error'
-              ? 'error'
-              : step4Status === 'active'
-                ? 'active'
-                : 'upcoming',
-      },
-    ]
-    : railBase;
+  const aiStatus = isFailed ? 'error' : showSpinner ? 'active' : 'complete';
+  const outputStatus = showSpinner ? 'upcoming' : isFailed ? 'error' : 'complete';
+  let checkStatus = 'upcoming';
+  if (showCorrectedUpload) {
+    if (correctedUploadOk) checkStatus = 'complete';
+    else if (correctedUploading) checkStatus = 'active';
+    else checkStatus = correctedValidationErrors.length > 0 ? 'error' : 'todo';
+  }
 
   const headline = isComplete
     ? 'Processing complete'
@@ -596,374 +506,216 @@ export default function BulkUploadProcessing() {
         : 'Your file is being processed';
 
   return (
-    <>
-      <div className="min-h-screen bg-[#F8F9FA] py-8" data-testid="bulk-upload-processing">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Button
-            variant="ghost"
-            onClick={() => navigate('/sellerhub')}
-            className="mb-4 text-gray-600 hover:text-[#C64091]"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Seller Hub
-          </Button>
+    <ListingChoicePage
+      testId="bulk-upload-processing"
+      crumb="Bulk Upload"
+      title={headline}
+      subtitle={[
+        categoryLabel && `Bulk upload · ${categoryLabel}.`,
+        showSpinner && 'You can leave this page and open it again from Seller Hub.',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4">
+        <ProgressCard
+          fileName={fileName}
+          jobId={jobId}
+          steps={[
+            { label: 'Submitted', status: 'complete' },
+            { label: 'AI', status: aiStatus },
+            { label: 'Output', status: outputStatus },
+            { label: 'Validate', status: checkStatus },
+          ]}
+        />
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-6 sm:p-8 border-b border-gray-100 bg-gradient-to-br from-[#FCE7F3]/40 to-white">
-              <div className="flex items-start gap-4">
-                <div
-                  className={cn(
-                    'flex h-14 w-14 shrink-0 items-center justify-center rounded-full',
-                    isComplete
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : isFailed || completedWithIssues
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-[#FCE7F3] text-[#C64091]',
-                  )}
-                >
-                  {isComplete ? (
-                    <CheckCircle2 className="h-7 w-7" />
-                  ) : isFailed || completedWithIssues ? (
-                    <AlertTriangle className="h-7 w-7" />
-                  ) : showSpinner ? (
-                    <Loader2 className="h-7 w-7 animate-spin" />
-                  ) : (
-                    <FileSpreadsheet className="h-7 w-7" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#C64091]">
-                    Bulk upload · {categoryLabel}
-                  </p>
-                  <h1
-                    className="text-md sm:text-xl md:text-2xl font-bold text-gray-900 mt-1"
-                    style={{ fontFamily: 'Manrope, sans-serif' }}
-                  >
-                    {headline}
-                  </h1>
-                  {fileName && (
-                    <p className="text-sm text-gray-500 mt-2 font-mono truncate">
-                      {fileName}
-                    </p>
-                  )}
-                  {jobId && (
-                    <p className="text-xs text-gray-400 mt-1">Job ID: {jobId}</p>
-                  )}
-                </div>
-              </div>
+        <StepCard
+          icon={CheckCircle2}
+          number={1}
+          title="File submitted"
+          status="complete"
+          desc="Your spreadsheet is saved and linked to your company profile for this bulk job."
+        >
+          {registerError && (
+            <p role="alert" className={ERROR_BOX}>
+              {registerError} You can still wait for the email notification.
+            </p>
+          )}
+        </StepCard>
 
-              <div className="mt-6">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                  Progress
-                </p>
-                <HorizontalStepTrack steps={railSteps} />
-              </div>
+        <StepCard
+          icon={Sparkles}
+          number={2}
+          title="AI processing"
+          status={aiStatus}
+          desc="Data is cleaned and transformed off-site. Status refreshes every few seconds in this tab."
+        >
+          <p className="break-words text-sm text-[#0F172A]" aria-live="polite">
+            {processingPayload?.message || state?.initialMessage || 'Waiting for the first status update…'}
+          </p>
+          {pollError && (
+            <p role="alert" className={ERROR_BOX}>
+              {pollError}
+            </p>
+          )}
+          {showSpinner && (
+            <p className="flex items-start gap-2 text-[13px] text-[#334155]">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#C64091]" aria-hidden />
+              You may also get an email when the file is ready.
+            </p>
+          )}
+        </StepCard>
 
-              {/* <div className="flex flex-wrap gap-3 mt-6">
-              <Button
-                className="bg-[#C64091] hover:bg-[#A03375]"
-                onClick={() => navigate('/sellerhub')}
-              >
-                Go to Seller Hub
-              </Button>
-              {(isComplete || completedWithIssues) && (
-                <Button variant="outline" onClick={() => navigate('/sellerhub')}>
-                  Continue listing
-                </Button>
-              )}
-            </div> */}
-            </div>
-
-            <div className="p-6 sm:p-8 bg-[#FAFBFC]">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                Step details
+        <StepCard
+          icon={Download}
+          number={3}
+          title="Download Excel"
+          status={outputStatus}
+          desc="Fix highlighted cells, then validate in the next step."
+        >
+          {showSpinner && (
+            <p className="text-sm text-[#334155]">Unlocks when AI processing finishes.</p>
+          )}
+          {isFailed && (
+            <>
+              <p className="text-sm text-[#0F172A]">
+                No output file for this run. Try uploading again or contact support.
               </p>
-              <div
-                className={cn(
-                  'grid gap-4 items-stretch',
-                  showCorrectedUpload
-                    ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-                )}
+              <Button
+                type="button"
+                className={cn(PRIMARY_BUTTON, 'justify-self-start')}
+                onClick={() =>
+                  navigate('/productbulkupload', {
+                    state: category === 'product' ? undefined : { bulkUploadCategory: category.toLowerCase() },
+                  })
+                }
               >
-                <StepDetailCard
-                  stepNumber={1}
-                  title="File submitted"
-                  description="Your spreadsheet is saved and linked to your company profile for this bulk job."
-                  status={step1Status}
-                >
-                  {registerError ? (
-                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-2">
-                      {registerError} You can still wait for the email notification.
-                    </p>
-                  ) : (
-                    <p className="text-xs text-gray-500">Registered for this job.</p>
-                  )}
-                </StepDetailCard>
+                Upload again
+              </Button>
+            </>
+          )}
+          {hasDownload && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownloadProcessed}
+              disabled={downloading}
+              className={cn(OUTLINE_BUTTON, 'justify-self-start')}
+            >
+              {downloading ? <Spinner /> : <Download className="mr-2 h-4 w-4" aria-hidden />}
+              {downloading ? 'Preparing download…' : 'Download processed file'}
+            </Button>
+          )}
+          {(isComplete || completedWithIssues) && !hasDownload && (
+            <p className="text-sm text-[#0F172A]">
+              Download link not ready yet. Check your email or refresh this page.
+            </p>
+          )}
+        </StepCard>
 
-                <StepDetailCard
-                  stepNumber={2}
-                  title="AI processing"
-                  description="Data is cleaned and transformed off-site. Status refreshes every few seconds in this tab."
-                  status={step2Status}
-                >
-                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                    {processingPayload?.message ||
-                      state?.initialMessage ||
-                      'Waiting for the first status update…'}
-                  </p>
-                  {pollError && <p className="text-xs text-red-600 mt-2">{pollError}</p>}
-                  <p className="text-[11px] text-gray-400 mt-2 flex items-start gap-1.5">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#C64091] mt-0.5" />
-                    You may also get an email when the file is ready.
-                  </p>
-                </StepDetailCard>
-
-                <StepDetailCard
-                  stepNumber={3}
-                  title="Download Excel"
-                  description="Fix highlighted cells, then validate in the next column when available."
-                  status={step3Status}
-                >
-                  {showSpinner && (
-                    <p className="text-xs text-gray-500">Unlocks when AI processing finishes.</p>
-                  )}
-                  {isFailed && !showSpinner && (
-                    <p className="text-xs text-amber-900">
-                      No output file for this run. Try uploading again from Seller Hub or contact support.
-                    </p>
-                  )}
-                  {!showSpinner && !isFailed && hasDownload && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadProcessed}
-                      disabled={downloading}
-                      className="inline-flex items-center gap-2 text-[#C64091] font-medium text-xs sm:text-sm hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      {downloading ? (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                      ) : (
-                        <Download className="h-4 w-4 shrink-0" />
-                      )}
-                      {downloading ? 'Preparing download…' : 'Download processed file'}
-                    </button>
-                  )}
-                  {!showSpinner &&
-                    !isFailed &&
-                    (isComplete || completedWithIssues) &&
-                    !processingPayload?.download_url && (
-                      <p className="text-xs text-gray-600">
-                        Download link not ready yet—check email or refresh this page.
-                      </p>
-                    )}
-                </StepDetailCard>
-
-                {showCorrectedUpload && (
-                  <StepDetailCard
-                    stepNumber={4}
-                    title="BXI validation"
-                    description="Re-upload your corrected file. No second AI pass—checks run on BXI only."
-                    status={step4Status}
-                  >
-                    <div className="flex flex-col gap-3">
-                      <input
-                        ref={correctedInputRef}
-                        type="file"
-                        accept=".xlsx,.xls"
-                        className="hidden"
-                        onChange={(e) => handleCorrectedFile(e.target.files?.[0])}
-                      />
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="border-[#C64091] text-[#C64091] hover:bg-[#FCE7F3] w-full sm:w-auto"
-                          onClick={() => correctedInputRef.current?.click()}
-                          disabled={correctedUploading}
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          Choose Excel
-                        </Button>
-                        {correctedFile && (
-                          <div className="flex items-center gap-2 text-xs text-gray-700 min-w-0">
-                            <FileSpreadsheet className="w-4 h-4 shrink-0 text-emerald-600" />
-                            <span className="truncate font-mono">{correctedFile.name}</span>
-                            <button
-                              type="button"
-                              className="p-1 rounded hover:bg-gray-200 text-gray-500"
-                              onClick={() => {
-                                setCorrectedFile(null);
-                                setCorrectedUploadOk(false);
-                                if (correctedInputRef.current) correctedInputRef.current.value = '';
-                              }}
-                              aria-label="Remove file"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="bg-[#C64091] hover:bg-[#A03375] w-full sm:w-auto"
-                          disabled={!correctedFile || correctedUploading}
-                          onClick={submitCorrectedFile}
-                        >
-                          {correctedUploading ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              Validating…
-                            </>
-                          ) : (
-                            'Validate upload'
-                          )}
-                        </Button>
-                      </div>
-
-                      {validationMeta &&
-                        (validationMeta.totalRows != null || validationMeta.validatedRows != null) && (
-                          <p className="text-[11px] text-gray-500">
-                            {validationMeta.validatedRows != null && (
-                              <>Rows checked: {validationMeta.validatedRows}</>
-                            )}
-                            {validationMeta.totalRows != null && (
-                              <>
-                                {validationMeta.validatedRows != null ? ' · ' : null}
-                                Total rows: {validationMeta.totalRows}
-                              </>
-                            )}
-                          </p>
-                        )}
-
-                      {correctedUploadOk && (
-                        <div className="flex flex-col gap-2">
-                          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                            {reviewDone
-                              ? 'Submitted for admin review. Track it in Seller Hub → Admin Review.'
-                              : 'Validation passed with no issues. Send these products for admin review.'}
-                          </div>
-                          {reviewDone ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="border-[#C64091] text-[#C64091] hover:bg-[#FCE7F3] w-full sm:w-auto"
-                              onClick={() => navigate('/sellerhub')}
-                            >
-                              Go to Seller Hub
-                            </Button>
-                          ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              className="bg-[#C64091] hover:bg-[#A03375] w-full sm:w-auto"
-                              disabled={submittingReview}
-                              onClick={handleSendForReview}
-                            >
-                              {submittingReview ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                  Submitting…
-                                </>
-                              ) : (
-                                'Send for admin review'
-                              )}
-                            </Button>
-                          )}
-                        </div>
-                      )}
-
-                      {correctedValidationErrors.length > 0 && (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 flex flex-col gap-3 w-full min-w-0">
-                          <p className="text-xs text-red-900 font-medium leading-relaxed min-w-0">
-                            {correctedValidationErrors.length} validation issue
-                            {correctedValidationErrors.length === 1 ? '' : 's'} found. Open the full list
-                            to review row and field details.
-                          </p>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="bg-red-700 hover:bg-red-800 text-white w-full justify-center"
-                            onClick={() => setIssuesModalOpen(true)}
-                          >
-                            <AlertTriangle className="w-4 h-4 mr-2 shrink-0" />
-                            View all issues
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </StepDetailCard>
-                )}
-              </div>
+        <StepCard
+          icon={FileCheck2}
+          number={4}
+          title="BXI validation"
+          status={checkStatus}
+          desc="Re-upload your corrected file. No second AI pass, checks run on BXI only."
+        >
+          {!showCorrectedUpload && (
+            <p className="text-sm text-[#334155]">Unlocks when your file is ready to download.</p>
+          )}
+          {showCorrectedUpload && !correctedUploadOk && (
+            <>
+              <FilePick
+                id="corrected-file"
+                label="Choose Excel"
+                accept=".xlsx,.xls"
+                fileName={correctedFile?.name}
+                disabled={correctedUploading}
+                onPick={handleCorrectedFile}
+                onClear={() => setCorrectedFile(null)}
+              />
+              <Button
+                type="button"
+                className={cn(PRIMARY_BUTTON, 'w-full sm:w-auto sm:justify-self-start')}
+                disabled={!correctedFile || correctedUploading}
+                onClick={submitCorrectedFile}
+              >
+                {correctedUploading && <Spinner />}
+                {correctedUploading ? 'Validating…' : 'Validate upload'}
+              </Button>
+            </>
+          )}
+          <RowsChecked meta={validationMeta} />
+          {correctedUploadOk && (
+            <>
+              <p role="status" className="rounded-xl bg-[#DCFCE7] p-4 text-sm font-medium text-[#166534]">
+                {reviewDone
+                  ? 'Submitted for admin review. Track it in Seller Hub → Admin Review.'
+                  : 'Validation passed with no issues. Send these products for admin review.'}
+              </p>
+              <Button
+                type="button"
+                className={cn(PRIMARY_BUTTON, 'w-full sm:w-auto sm:justify-self-start')}
+                disabled={submittingReview}
+                onClick={reviewDone ? () => navigate('/sellerhub') : handleSendForReview}
+              >
+                {submittingReview && <Spinner />}
+                {reviewDone ? 'Go to Seller Hub' : submittingReview ? 'Submitting…' : 'Send for admin review'}
+                {!submittingReview && <ArrowRight className="ml-2 h-4 w-4" aria-hidden />}
+              </Button>
+            </>
+          )}
+          {correctedValidationErrors.length > 0 && (
+            <div className={cn(ERROR_BOX, 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between')}>
+              <p>
+                {correctedValidationErrors.length} validation issue
+                {correctedValidationErrors.length === 1 ? '' : 's'} found. Open the full list to review
+                row and field details.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className={cn(OUTLINE_BUTTON, 'shrink-0')}
+                onClick={() => setIssuesModalOpen(true)}
+              >
+                View all issues
+              </Button>
             </div>
-          </div>
-        </div>
+          )}
+        </StepCard>
       </div>
 
       <Dialog open={issuesModalOpen} onOpenChange={setIssuesModalOpen}>
-        <DialogContent
-          className={cn(
-            'max-w-[min(96vw,56rem)] w-full gap-0 p-0 flex flex-col max-h-[min(90vh,900px)]',
-            'sm:rounded-xl border-red-100',
-          )}
-        >
-          <DialogHeader className="px-6 pt-6 pb-4 border-b border-red-100 shrink-0 text-left space-y-2 pr-12">
-            <DialogTitle
-              className="text-xl text-red-950 flex items-center gap-2 font-bold"
-              style={{ fontFamily: 'Manrope, sans-serif' }}
-            >
-              <AlertTriangle className="h-6 w-6 shrink-0 text-red-600" />
+        <DialogContent className="flex max-h-[min(90vh,800px)] w-[calc(100%-32px)] max-w-3xl flex-col gap-0 rounded-2xl border-[#E2E8F0] bg-white p-0 shadow-none">
+          <DialogHeader className="shrink-0 border-b border-[#E2E8F0] p-5 pr-12 text-left">
+            <DialogTitle className="flex items-center gap-2 font-[Inter] text-lg font-bold text-[#0F172A]">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-[#B91C1C]" aria-hidden />
               Validation issues ({correctedValidationErrors.length})
             </DialogTitle>
-            <DialogDescription className="text-sm text-gray-600 text-left">
-              Correct the highlighted problems in your Excel file, then save and use &quot;Validate upload&quot;
-              again. This list is scrollable if you have many rows to fix.
+            <DialogDescription className="text-left text-sm text-[#334155]">
+              Correct the highlighted problems in your Excel file, then save and use &quot;Validate
+              upload&quot; again.
             </DialogDescription>
-            {validationMeta &&
-              (validationMeta.totalRows != null || validationMeta.validatedRows != null) && (
-                <p className="text-xs text-gray-500 pt-1">
-                  {validationMeta.validatedRows != null && (
-                    <>Rows checked: {validationMeta.validatedRows}</>
-                  )}
-                  {validationMeta.totalRows != null && (
-                    <>
-                      {validationMeta.validatedRows != null ? ' · ' : null}
-                      Total rows: {validationMeta.totalRows}
-                    </>
-                  )}
-                </p>
-              )}
+            <RowsChecked meta={validationMeta} />
           </DialogHeader>
-          <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 bg-red-50/30">
-            <ol className="space-y-3 list-none m-0 p-0">
-              {correctedValidationErrors.map((item, idx) => (
-                <li
-                  key={idx}
-                  className="rounded-lg border border-red-100 bg-white px-4 py-3 text-sm text-red-950 shadow-sm"
-                >
-                  <span className="text-xs font-semibold text-red-600/80 tabular-nums mr-2">
-                    {idx + 1}.
-                  </span>
-                  <span className="leading-relaxed">{formatValidationError(item)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <DialogFooter className="px-6 py-4 border-t border-gray-100 shrink-0 bg-gray-50/90 sm:justify-between gap-2">
-            <p className="text-xs text-gray-500 text-left w-full sm:w-auto mr-auto">
-              Close this window to return to the upload step.
-            </p>
-            <Button
-              type="button"
-              className="bg-[#C64091] hover:bg-[#A03375] w-full sm:w-auto"
-              onClick={() => setIssuesModalOpen(false)}
-            >
+          <ol className="min-h-0 flex-1 overflow-y-auto px-5">
+            {correctedValidationErrors.map((item, idx) => (
+              <li
+                key={idx}
+                className="flex gap-3 border-b border-[#E2E8F0] py-3 text-sm leading-6 text-[#0F172A] last:border-b-0"
+              >
+                <span className="shrink-0 font-semibold tabular-nums text-[#B91C1C]">{idx + 1}.</span>
+                <span className="min-w-0 break-words">{formatValidationError(item)}</span>
+              </li>
+            ))}
+          </ol>
+          <DialogFooter className="shrink-0 border-t border-[#E2E8F0] p-4">
+            <Button type="button" className={PRIMARY_BUTTON} onClick={() => setIssuesModalOpen(false)}>
               Close
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </ListingChoicePage>
   );
 }

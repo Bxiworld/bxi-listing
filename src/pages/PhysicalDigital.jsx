@@ -4,17 +4,26 @@
  */
 import React, { useState, useEffect } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
-import BreadCrumbHeader from "../components/layout/BreadCrumbHeader";
-import { Button } from "../components/ui/button";
+import {
+  ListingChoiceCard,
+  ListingChoiceGroup,
+  ListingChoicePage,
+} from "../components/ListingChoice";
+import {
+  MultiSkuArt,
+  PhotoArt,
+  SingleSkuArt,
+  VOUCHER_TYPE_OPTIONS,
+  VoucherArt,
+} from "../components/ListingChoiceArt";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "../components/ui/tooltip";
-import { ArrowLeft, Package, Gift, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "../lib/utils";
 import { useAuthUser } from "../hooks/useAuthUser";
 import useListingEntryContext from "../hooks/useListingEntryContext";
 import { getAllowedCategories, getAllowedVouchers } from "../config/categories";
@@ -26,28 +35,17 @@ import {
 const PHYSICAL_OPTIONS = [
   {
     id: 1,
+    Art: SingleSkuArt,
     name: "Single SKU- Multiple QTY",
     desc: "One Product , Multiple Qty , Single SKU & Multiple Colours to be uploaded here",
     bulkupload: false,
   },
   {
     id: 2,
+    Art: MultiSkuArt,
     name: "Multiple SKU & Bulk QTY",
     desc: "Multiple Products, Multiple Designs, Multiple Sizes and Colours to be uploaded here",
     bulkupload: true,
-  },
-];
-
-const DIGITAL_OPTIONS = [
-  {
-    id: 1,
-    name: "Offer Specific",
-    desc: "Specific / Code ( One Time | Single Use | Specific to Something | Only That is Available )",
-  },
-  {
-    id: 2,
-    name: "Value Voucher / Gift Cards ",
-    desc: "Value voucher - This can be used for multiple services or products in only a single transaction. Gift Card / Wallet - This can be used for multiple services or products in multiple transactions.",
   },
 ];
 
@@ -207,7 +205,7 @@ export default function PhysicalDigital() {
       setSelectedVoucher(true);
       setSelectedProduct(false);
       setOpenView(1);
-      setDigitalData((current) => current ?? DIGITAL_OPTIONS[0]);
+      setDigitalData((current) => current ?? VOUCHER_TYPE_OPTIONS[0]);
     }
   }, [isVoucherOnly, effectiveCompanyType]);
 
@@ -279,257 +277,138 @@ export default function PhysicalDigital() {
     toast.error("Please select Product or Voucher.");
   };
 
-  const showProductStepCopy =
-    !isVoucherOnly && selectedProduct && openView === 0;
-  const showVoucherStepCopy =
-    isVoucherOnly || (selectedVoucher && openView === 1);
-  const showListingTypeCards = !isVoucherOnly;
+  const showProductOptions = openView === 0 && selectedProduct && hasProductAccess;
   const showVoucherOptions =
     hasVoucherAccess && (isVoucherOnly || (openView === 1 && selectedVoucher));
+  const actionLabel =
+    selectedProduct && !isVoucherOnly
+      ? "List Product"
+      : selectedVoucher || isVoucherOnly
+        ? "List Voucher"
+        : "Continue";
+
+  const infoTooltip = (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip open={infoOpen} onOpenChange={setInfoOpen}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={() => setInfoOpen((open) => !open)}
+            className="inline-flex shrink-0 rounded-full p-1 text-[#334155] hover:text-[#C64091] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C64091]"
+            aria-label="More about Product vs Voucher"
+            aria-expanded={infoOpen}
+          >
+            <Info className="h-5 w-5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          className="max-w-[min(20rem,calc(100vw-2rem))] whitespace-pre-line rounded-lg border-0 bg-[#0F172A] px-3 py-2.5 text-left text-xs leading-relaxed text-white"
+        >
+          {genericInfoTooltipText}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 
   return (
-    <div
-      className="min-h-screen bg-[#f5f5f7] py-4 px-4"
-      data-testid="physical-digital-page"
+    <ListingChoicePage
+      testId="physical-digital-page"
+      crumb={pageHeaderText}
+      title={isVoucherOnly ? "How are you offering this Voucher?" : genericOneLineTitle}
+      titleExtra={isVoucherOnly ? null : infoTooltip}
+      subtitle={
+        isVoucherOnly
+          ? voucherSubtitle
+          : DeliveryCompanyType.find((item) => item.CompanyType === effectiveCompanyType)?.text
+      }
+      actionLabel={actionLabel}
+      onAction={handleList}
     >
-      <div className="max-w-5xl mx-auto">
-        <BreadCrumbHeader MainText={pageHeaderText} showbreadcrumb={true} />
-
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8">
-          {/* Back Button */}
-          <div className="text-left mb-6">
-            <Button
-              variant="ghost"
-              className="flex items-center gap-2 text-gray-600"
-              onClick={() => navigate(-1)}
-            >
-              <ArrowLeft className="w-5 h-5" />
-              Back
-            </Button>
-          </div>
-
-          {/* Title and Subtitle */}
-          <div className="text-center mb-10">
-            {showProductStepCopy || showVoucherStepCopy ? (
-              <>
-                <h1 className="text-xl font-bold text-[#374151] mb-3">
-                  {showProductStepCopy
-                    ? "How would you deliver this to buyer?"
-                    : "How are you offering this Voucher?"}
-                </h1>
-                <p className="text-[#6b7280] max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                  {showProductStepCopy
-                    ? DeliveryCompanyType.find(
-                        (item) => item.CompanyType === effectiveCompanyType,
-                      )?.text ||
-                      "Select the best option that describes your product delivery."
-                    : voucherSubtitle}
-                </p>
-              </>
-            ) : (
-              <TooltipProvider delayDuration={200}>
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
-                  <h1 className="text-md sm:text-xl md:text-2xl lg:text-3xl font-bold text-[#374151]">
-                    {genericOneLineTitle}
-                  </h1>
-
-                  <Tooltip open={infoOpen} onOpenChange={setInfoOpen}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => setInfoOpen((open) => !open)}
-                        className="inline-flex shrink-0 rounded-full text-[#6b7280] outline-none transition-colors hover:text-[#C64091] focus-visible:ring-2 focus-visible:ring-[#C64091]/40 focus-visible:ring-offset-2"
-                        aria-label="More about Product vs Voucher"
-                        aria-expanded={infoOpen}
-                      >
-                        <Info className="h-5 w-5" strokeWidth={2} />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent
-                      side="bottom"
-                      className="max-w-[min(20rem,calc(100vw-2rem))] whitespace-pre-line bg-[#1f2937] px-3 py-2.5 text-left text-xs leading-relaxed text-white border-0 shadow-lg"
-                    >
-                      {genericInfoTooltipText}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              </TooltipProvider>
-            )}
-          </div>
-
-          {/* Product/Voucher Selection Cards */}
-          {showListingTypeCards ? (
-            <div className="flex flex-wrap justify-center gap-8 mb-12">
-              {hasProductAccess && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenView(0);
-                    setSelectedProduct(true);
-                    setSelectedVoucher(false);
-                    setPhysicalData(null);
-                  }}
-                  className={cn(
-                    "w-[340px] h-[210px] bg-white rounded-2xl border-2 transition-all flex flex-col items-center justify-center px-8 text-center",
-                    selectedProduct
-                      ? "border-[#C64091] shadow-md"
-                      : "border-gray-200 hover:border-[#C64091] hover:shadow-lg",
-                  )}
-                >
-                  <div className="w-14 h-14 rounded-full bg-[rgba(198,64,145,0.1)] flex items-center justify-center mb-2">
-                    <Package className="w-7 h-7 text-[#C64091]" />
-                  </div>
-
-                  <h3 className="font-semibold text-lg text-[#374151] mb-2">
-                    Product
-                  </h3>
-
-                  <p className="text-sm text-[#6b7280] leading-relaxed">
-                    If your product is tangible and needs to be physically
-                    shipped or delivered, please click here to upload.
-                  </p>
-                </button>
-              )}
-
-              {hasVoucherAccess && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (effectiveCompanyType === "Entertainment & Events") {
-                      void navigate("/eephysical");
-                      return;
-                    }
-                    setOpenView(1);
-                    setSelectedVoucher(true);
-                    setSelectedProduct(false);
-                    setDigitalData(null);
-                  }}
-                  className={cn(
-                    "w-[340px] h-[210px] bg-white rounded-2xl border-2 transition-all flex flex-col items-center justify-center px-8 text-center",
-                    selectedVoucher
-                      ? "border-[#C64091] shadow-md"
-                      : "border-gray-200 hover:border-[#C64091] hover:shadow-lg",
-                  )}
-                >
-                  <div className="w-14 h-14 rounded-full bg-[rgba(198,64,145,0.1)] flex items-center justify-center mb-2">
-                    <Gift className="w-7 h-7 text-[#C64091]" />
-                  </div>
-
-                  <h3 className="font-semibold text-lg text-[#374151] mb-2">
-                    Voucher
-                  </h3>
-
-                  <p className="text-sm text-[#6b7280] leading-relaxed">
-                    If your products can be redeemed through voucher / codes /
-                    gift cards, please click here to upload.
-                  </p>
-                </button>
-              )}
-            </div>
-          ) : null}
-
-          {/* Physical Product Options */}
-          {openView === 0 && selectedProduct && hasProductAccess && (
-            <div className="mb-12">
-              <div className="relative mb-8">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-4 text-sm font-medium text-[#374151]">
-                    Availability of Product SKU / TYPE
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-8">
-                {PHYSICAL_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setPhysicalData(item);
-                      setSelectedBulkUpload(item.bulkupload);
-                    }}
-                    className={cn(
-                      "w-[320px] h-[160px] bg-white rounded-2xl border-2 transition-all flex flex-col justify-center px-6 text-center",
-                      physicalData?.id === item.id
-                        ? "border-[#C64091] shadow-md"
-                        : "border-gray-200 hover:border-[#C64091] hover:shadow-lg",
-                    )}
-                  >
-                    <h3 className="font-semibold text-[#374151] mb-2">
-                      {item.name}
-                    </h3>
-                    <p className="text-sm text-[#6b7280]">{item.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
+      {/* Product or voucher */}
+      {!isVoucherOnly && (
+        <ListingChoiceGroup className="mt-6">
+          {hasProductAccess && (
+            <ListingChoiceCard
+              art={<PhotoArt companyType={effectiveCompanyType} />}
+              title="Product"
+              desc="If your product is tangible and needs to be physically shipped or delivered, please click here to upload."
+              selected={selectedProduct}
+              onClick={() => {
+                setOpenView(0);
+                setSelectedProduct(true);
+                setSelectedVoucher(false);
+                setPhysicalData(null);
+              }}
+            />
           )}
-
-          {/* Voucher Type Options */}
-          {showVoucherOptions && (
-            <div className="mb-12">
-              <div className="relative mb-8">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-4 text-sm font-medium text-[#374151]">
-                    Please Select the Type of Voucher You are Offering
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-8">
-                {DIGITAL_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setDigitalData(item)}
-                    className={cn(
-                      "w-[320px] h-[160px] bg-white rounded-2xl border-2 transition-all flex flex-col justify-center px-6 text-center",
-                      digitalData?.id === item.id
-                        ? "border-[#C64091] shadow-md"
-                        : "border-gray-200 hover:border-[#C64091] hover:shadow-lg",
-                    )}
-                  >
-                    <h3 className="font-semibold text-[#374151] mb-2">
-                      {item.name}
-                    </h3>
-                    <p className="text-sm text-[#6b7280]">{item.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {hasVoucherAccess && (
+            <ListingChoiceCard
+              art={<VoucherArt companyType={effectiveCompanyType} />}
+              title="Voucher"
+              desc="If your products can be redeemed through voucher / codes / gift cards, please click here to upload."
+              selected={selectedVoucher}
+              onClick={() => {
+                if (effectiveCompanyType === "Entertainment & Events") {
+                  void navigate("/eephysical");
+                  return;
+                }
+                setOpenView(1);
+                setSelectedVoucher(true);
+                setSelectedProduct(false);
+                setDigitalData(null);
+              }}
+            />
           )}
+        </ListingChoiceGroup>
+      )}
 
-          {/* Action Buttons */}
-          <div className="flex flex-col items-center gap-5 mt-12 pt-8 border-t border-gray-200">
-            <Button
-              type="button"
-              className="bg-[#C64091] hover:bg-[#a53575] text-white font-semibold px-12 py-6 rounded-xl text-base shadow-md"
-              onClick={handleList}
-            >
-              {selectedProduct && !isVoucherOnly
-                ? "List Product"
-                : selectedVoucher || isVoucherOnly
-                  ? "List Voucher"
-                  : "Continue"}
-            </Button>
+      {showProductOptions && (
+        <ListingChoiceGroup title="Availability of Product SKU / TYPE">
+          {PHYSICAL_OPTIONS.map((item) => (
+            <ListingChoiceCard
+              key={item.id}
+              compact
+              art={<item.Art companyType={effectiveCompanyType} />}
+              title={item.name}
+              desc={item.desc}
+              selected={physicalData?.id === item.id}
+              onClick={() => {
+                setPhysicalData(item);
+                setSelectedBulkUpload(item.bulkupload);
+              }}
+            />
+          ))}
+        </ListingChoiceGroup>
+      )}
 
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-[#C64091] font-medium"
-              onClick={() => navigate("/sellerhub")}
-            >
-              Back to Seller Hub
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+      {showVoucherOptions && (
+        <ListingChoiceGroup
+          title={isVoucherOnly ? undefined : "Please Select the Type of Voucher You are Offering"}
+        >
+          {VOUCHER_TYPE_OPTIONS.map((item) => (
+            <ListingChoiceCard
+              key={item.id}
+              compact={!isVoucherOnly}
+              art={
+                isVoucherOnly ? (
+                  <VoucherArt
+                    companyType={effectiveCompanyType}
+                    label={item.id === 1 ? "One-time code" : "Gift card"}
+                    {...(item.id === 1 ? {} : { from: "#DDF1FB", to: "#FBE3F0" })}
+                  />
+                ) : (
+                  <item.Art companyType={effectiveCompanyType} />
+                )
+              }
+              title={item.name}
+              desc={item.desc}
+              selected={digitalData?.id === item.id}
+              onClick={() => setDigitalData(item)}
+            />
+          ))}
+        </ListingChoiceGroup>
+      )}
+    </ListingChoicePage>
   );
 }

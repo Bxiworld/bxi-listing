@@ -1,5 +1,10 @@
 // craco.config.js
 const path = require("path");
+// dotenv never overrides a value that is already set, so the local development file
+// (git-ignored, may not exist) must load before the committed .env.
+if (process.env.NODE_ENV !== "production") {
+  require("dotenv").config({ path: path.resolve(__dirname, ".env.development.local") });
+}
 require("dotenv").config();
 
 // Check if we're in development/preview mode (not production build)

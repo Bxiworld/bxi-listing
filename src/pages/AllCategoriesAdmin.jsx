@@ -1,5 +1,7 @@
 import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import CategoryTiles from "../components/CategoryTiles";
+import { ListingChoicePage } from "../components/ListingChoice";
 import { useAuthUser } from "../hooks/useAuthUser";
 import {
   ShoppingBag,
@@ -19,7 +21,6 @@ import {
 const IMAGE_CONFIG = {
   Textile: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Textile.svg",
   Electronics: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Electronics.svg",
-  "Real Estate": "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Electronics.svg",
   FMCG: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/FMCG.svg",
   Lifestyle: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Lifestyle.png",
   Mobility: "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/BxiStatic/BXI_ICONS/Mobility.svg",
@@ -77,7 +78,7 @@ function buildTargetPath(category) {
 
 export default function AllCategoriesAdmin() {
   const navigate = useNavigate();
-  const { companyTypes, loading } = useAuthUser();
+  const { companyTypes } = useAuthUser();
 
   const categories = useMemo(
     () =>
@@ -102,66 +103,26 @@ export default function AllCategoriesAdmin() {
     [companyTypes]
   );
 
-  const handleCategoryClick = (category) => {
-    const target = buildTargetPath(category);
-    void navigate(target);
-  };
-
-  const handleBackToAdmin = () => {
-    try {
-      if (window.history && window.history.length > 1) {
-        window.history.back();
-        return;
-      }
-    } catch {
-    }
-    void navigate("/sellerhub");
-  };
-
   return (
-    <div
-      className="admin-categories-bg"
-      data-testid="all-categories-admin-page"
+    <ListingChoicePage
+      testId="all-categories-admin-page"
+      crumb="All categories"
+      title="Choose Any Category"
+      subtitle="You can add a product or media in any of the categories below"
     >
-      <div className="admin-categories-overlay">
-
-        <main className="admin-categories-main">
-          <div className="admin-categories-card">
-            <h1 className="admin-categories-title">Choose Any Category</h1>
-            <p className="admin-categories-subtitle">
-              You can add a product or media in any of the categories below
-            </p>
-
-            <div className="admin-category-grid">
-              {categories.map((cat) => {
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className="admin-category-tile"
-                    onClick={() => handleCategoryClick(cat)}
-                    data-testid={`admin-category-${cat.key}`}
-                  >
-                    <div className="admin-category-icon-wrap">
-                      {cat.image ? (
-                        <img
-                          src={cat.image}
-                          alt={cat.label}
-                          className="admin-category-icon"
-                        />
-                      ) : (
-                        <cat.icon className="admin-category-icon" />
-                      )}
-                    </div>
-                    <span className="admin-category-label">{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
+      <CategoryTiles
+        testIdPrefix="admin-category"
+        items={categories.map(({ key, label, image, icon: Icon }) => ({
+          id: key,
+          label,
+          picture: image ? (
+            <img src={image} alt="" className="h-16 w-16 object-contain" />
+          ) : (
+            <Icon className="h-12 w-12 text-[#C64091]" />
+          ),
+        }))}
+        onPick={(key) => navigate(buildTargetPath(categories.find((item) => item.key === key)))}
+      />
+    </ListingChoicePage>
   );
 }
-

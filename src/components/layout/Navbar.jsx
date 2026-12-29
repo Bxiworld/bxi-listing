@@ -1,8 +1,9 @@
 import { useAuthUser } from "../../hooks/useAuthUser";
-import BXI_logo from "../../assets/BXI Listing LOGO.svg";
-import Goback from "../../assets/Goback.svg";
-import GoBackWhite from "../../assets/GoBackWhite.svg";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+
+const BXI_LOGO =
+  "https://bxidevelopment1.s3.ap-south-1.amazonaws.com/assets/logos/bxi-logo-full.png";
 
 const ADMIN_BASE_URL = (
   process.env.REACT_APP_ADMIN_URL || "https://development-admin-coagb.ondigitalocean.app"
@@ -17,17 +18,17 @@ export default function TopNavbar() {
   const { user, companyAvatar, isAdmin } = useAuthUser();
 
   return (
-    <nav className="w-full bg-[#f3f4f6] border-b border-gray-200 px-3 py-2 sm:px-6">
-      <div className="mx-auto flex w-full max-w-full items-center justify-between gap-2">
+    <nav className="w-full border-b border-[#E2E8F0] bg-white py-2.5">
+      <div className="mx-auto flex w-full max-w-[1360px] items-center px-4 sm:px-6 lg:px-8 justify-between gap-2">
         {/* Left Section */}
         <Link to="/sellerhub" className="shrink-0">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-end gap-2.5">
             <img
-              src={BXI_logo}
+              src={BXI_LOGO}
               alt="BXI Logo"
-              className="h-10 w-28 shrink-0 object-contain object-center sm:h-12 sm:w-32"
+              className="h-10 w-auto shrink-0 sm:h-11"
             />
-            <span className="hidden text-base font-medium text-gray-800 sm:inline">
+            <span className="hidden text-[15px] font-semibold leading-none text-[#0F172A] sm:inline">
               Barter Exchange of India
             </span>
           </div>
@@ -35,7 +36,7 @@ export default function TopNavbar() {
 
         {/* Right Section */}
         <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 sm:gap-6">
-          <span className="hidden text-sm font-medium text-gray-600 sm:inline">
+          <span className="hidden text-sm font-medium text-[#334155] md:inline">
             {user?.name}
           </span>
           {companyAvatar && (
@@ -43,7 +44,7 @@ export default function TopNavbar() {
               <img
                 src={companyAvatar}
                 alt="Company Logo"
-                className="h-10 w-10 rounded-full object-contain shadow-md sm:h-12 sm:w-12"
+                className="h-10 w-10 rounded-full border border-[#E2E8F0] bg-white object-contain"
               />
             </div>
           )}
@@ -55,19 +56,9 @@ export default function TopNavbar() {
                 ? ADMIN_PANEL_URL
                 : USER_MARKETPLACE_HOME_URL;
             }}
-            className="group flex shrink-0 items-center justify-center gap-1 rounded-md border-2 border-[#C64091] px-2 py-2 text-xs font-medium text-[#C64091] transition hover:bg-[#C64091] hover:text-white sm:gap-2 sm:px-4 sm:text-sm"
+            className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#C64091] px-3 text-[13px] font-semibold text-[#C64091] transition hover:bg-[#C64091] hover:text-white sm:px-4 sm:text-sm"
           >
-            <img
-              src={Goback}
-              className="block w-4 h-4 object-contain group-hover:hidden"
-              alt=""
-            />
-
-            <img
-              src={GoBackWhite}
-              className="hidden w-4 h-4 object-contain group-hover:block"
-              alt=""
-            />
+            <ArrowLeft className="h-4 w-4" aria-hidden />
             <span className="whitespace-nowrap">Back to Home</span>
           </button>
         </div>

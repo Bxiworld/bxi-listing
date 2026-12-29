@@ -1,3 +1,5 @@
+import { Building2, Car, Sparkles } from "lucide-react";
+import { ChoiceChip, FormCard } from "../ListingFormParts";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
@@ -85,7 +87,7 @@ export function RealEstateGeneralFields({ subcategoryLabel, details, onChange })
   const set = (key, value) =>
     onChange((current) => ({ ...current, [key]: value }));
   return (
-    <div className="!mt-8 flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <FieldSelect
         id="propertySubtype"
         label="Property subtype"
@@ -114,8 +116,7 @@ export function RealEstateProductFields({ subcategoryLabel, details, onChange })
   const kind = classifyRealEstateListing(subcategoryLabel);
   const set = (key, value) => onChange({ ...details, [key]: value });
   return (
-    <div className="space-y-4">
-      <h3 className="text-base font-semibold text-[#111827]">Property details</h3>
+    <FormCard icon={Building2} title="Property details">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TextField
           id="locality"
@@ -359,7 +360,7 @@ export function RealEstateProductFields({ subcategoryLabel, details, onChange })
       <p className="text-xs text-[#6B7A99]">
         City, state, and landmark are filled in Property location below. Add one price row with GST. Quantity is 1.
       </p>
-    </div>
+    </FormCard>
   );
 }
 
@@ -385,41 +386,49 @@ export function RealEstateTechFields({
     set("amenities", next);
   };
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <h3 className="text-base font-semibold text-[#111827]">Amenities</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <>
+      <FormCard
+        icon={Sparkles}
+        title={<>Amenities <span className="text-red-500">*</span></>}
+        desc="Select everything this property offers."
+        aside={
+          selected.length > 0 ? (
+            <span className="shrink-0 rounded-md bg-[#DCFCE7] px-2 text-xs font-semibold leading-6 text-[#15803D]">
+              {selected.length} selected
+            </span>
+          ) : null
+        }
+      >
+        <div className="flex flex-wrap gap-2">
           {options.map((name) => (
-            <label key={name} className="flex items-center gap-2 text-sm text-[#111827]">
-              <Checkbox
-                checked={selected.includes(name)}
-                onCheckedChange={() => toggle(name)}
-              />
+            <ChoiceChip key={name} selected={selected.includes(name)} onClick={() => toggle(name)}>
               {name}
-            </label>
+            </ChoiceChip>
           ))}
         </div>
-      </div>
+      </FormCard>
       {kind.isBuilt ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <TextField
-            id="bikeParking"
-            label="Bike parking"
-            type="number"
-            value={details.bikeParking}
-            placeholder="0"
-            onChange={(value) => set("bikeParking", value)}
-          />
-          <TextField
-            id="carParking"
-            label="Car parking"
-            type="number"
-            value={details.carParking}
-            placeholder="0"
-            onChange={(value) => set("carParking", value)}
-          />
-        </div>
+        <FormCard icon={Car} title="Parking">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TextField
+              id="bikeParking"
+              label="Bike parking"
+              type="number"
+              value={details.bikeParking}
+              placeholder="0"
+              onChange={(value) => set("bikeParking", value)}
+            />
+            <TextField
+              id="carParking"
+              label="Car parking"
+              type="number"
+              value={details.carParking}
+              placeholder="0"
+              onChange={(value) => set("carParking", value)}
+            />
+          </div>
+        </FormCard>
       ) : null}
-    </div>
+    </>
   );
 }

@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** Canonical GST % rates for listing product-info flows (product, voucher, hotel, media). */
 export const LISTING_GST_RATE_OPTIONS = ['0', '0.25', '3', '5', '18', '40'];
 
+/** Every media listing, with its extra costs, is taxed at this rate. */
+export const MEDIA_GST_RATE = '18';
+
 /** Variant chains: when first variant is non-zero, these are the allowed rates. */
 export const LISTING_NON_ZERO_GST_RATE_OPTIONS = ['0.25', '3', '5', '18', '40'];
 

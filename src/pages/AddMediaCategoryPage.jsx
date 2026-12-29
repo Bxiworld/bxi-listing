@@ -1,5 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { ListingChoicePage } from "../components/ListingChoice";
+import { Button } from "../components/ui/button";
 import useListingEntryContext from "../hooks/useListingEntryContext";
 import api from "../utils/api";
 import { normalizeLabel, normalizeListingPayload } from "../utils/mediaSubcategoryListing";
@@ -24,6 +27,7 @@ const MEDIA_CATEGORIES = [
     id: 1,
     key: "television",
     label: "Television",
+    desc: "Ad spots on TV channels",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Television.webp",
     subcategoryHint: "Digital ADs",
     journey: "television-ads",
@@ -32,6 +36,7 @@ const MEDIA_CATEGORIES = [
     id: 2,
     key: "print",
     label: "Print Media",
+    desc: "Newspapers and magazines",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Print%20Media.webp",
     subcategoryHint: "News Papers / Magazines",
     journey: "newspaper",
@@ -40,6 +45,7 @@ const MEDIA_CATEGORIES = [
     id: 3,
     key: "radio",
     label: "Radio",
+    desc: "Ad spots on radio stations",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Radio.webp",
     subcategoryHint: "Display Video",
     journey: "display-video",
@@ -48,6 +54,7 @@ const MEDIA_CATEGORIES = [
     id: 4,
     key: "hoarding",
     label: "Hoarding",
+    desc: "Billboards on roads and buildings",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Hoardings.webp",
     subcategoryHint: "Hoardings",
     journey: "hoarding",
@@ -56,6 +63,7 @@ const MEDIA_CATEGORIES = [
     id: 5,
     key: "multiplex",
     label: "Multiplex",
+    desc: "Ads on cinema screens",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Multiplex.webp",
     subcategoryHint: "Multiplex ADs",
     journey: "multiplex",
@@ -64,6 +72,7 @@ const MEDIA_CATEGORIES = [
     id: 6,
     key: "dooh",
     label: "DOOH",
+    desc: "Digital screens in public places",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/DOOH.webp",
     subcategoryHint: "Digital ADs",
     journey: "digital-ads",
@@ -72,6 +81,7 @@ const MEDIA_CATEGORIES = [
     id: 7,
     key: "airport",
     label: "Airport",
+    desc: "Screens and branding at airports",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Airport.webp",
     subcategoryHint: "Airport",
     journey: "airport",
@@ -80,6 +90,7 @@ const MEDIA_CATEGORIES = [
     id: 8,
     key: "offlinebtl",
     label: "Offline BTL",
+    desc: "Car wraps and on-ground branding",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Offline%20BTL.webp",
     subcategoryHint: "Car Wrap",
     journey: "btl",
@@ -88,6 +99,7 @@ const MEDIA_CATEGORIES = [
     id: 9,
     key: "other",
     label: "Other",
+    desc: "Any other kind of media",
     icon: "https://bxi-icons.sfo3.cdn.digitaloceanspaces.com/Others.webp",
     subcategoryHint: "Display Video",
     journey: "display-video",
@@ -144,34 +156,25 @@ export default function AllMediaCategories() {
     [flatRows]
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setFetchState({ loading: true, error: "" });
-      try {
-        const res = await api.get("/mediasubcategory/for_listing");
-        const flat = normalizeListingPayload(res?.data);
-        if (!cancelled) {
-          setFlatRows(flat);
-          setFetchState({ loading: false, error: "" });
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setFlatRows([]);
-          setFetchState({
-            loading: false,
-            error:
-              e?.response?.data?.message ||
-              e?.message ||
-              "Failed to load categories",
-          });
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadCategories = useCallback(async () => {
+    setFetchState({ loading: true, error: "" });
+    try {
+      const res = await api.get("/mediasubcategory/for_listing");
+      setFlatRows(normalizeListingPayload(res?.data));
+      setFetchState({ loading: false, error: "" });
+    } catch (e) {
+      setFlatRows([]);
+      setFetchState({
+        loading: false,
+        error:
+          e?.response?.data?.message || e?.message || "Failed to load categories",
+      });
+    }
   }, []);
+
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
 
   const handleCategoryClick = (apiRow, meta) => {
     const journey = meta.journey;
@@ -220,59 +223,71 @@ export default function AllMediaCategories() {
   };
 
   return (
-    <div
-      className="media-categories-bg"
-      data-testid="all-categories-admin-page"
+    <ListingChoicePage
+      crumb="Add Media"
+      title="Choose Any Media Category"
+      subtitle="You can add a media in any of the categories below"
+      testId="all-categories-admin-page"
     >
-      <div className="media-categories-overlay">
-        <main className="media-categories-main">
-          <div className="media-categories-card">
-            <h1 className="media-categories-title">Choose Any Media Category</h1>
-            <p className="media-categories-subtitle">
-              You can add a media in any of the categories below
-            </p>
-
-            <div className="media-category-grid">
-              {fetchState.loading && (
-                <p className="media-categories-subtitle col-span-full text-center">
-                  Loading categories…
-                </p>
-              )}
-              {!fetchState.loading && fetchState.error && (
-                <p className="media-categories-subtitle col-span-full text-center text-red-600">
-                  {fetchState.error}
-                </p>
-              )}
-              {!fetchState.loading &&
-                !fetchState.error &&
-                tiles.map(({ meta, apiRow }) => {
-                  const iconSrc = meta.icon || apiRow?.iconUrl;
-                  return (
-                    <button
-                      key={meta.key}
-                      type="button"
-                      className="media-category-tile"
-                      onClick={() => handleCategoryClick(apiRow, meta)}
-                      data-testid={`admin-category-${meta.key}`}
-                    >
-                      <div className="media-category-icon-wrap">
-                        <img
-                          src={iconSrc}
-                          alt=""
-                          className="media-category-icon"
-                          loading="lazy"
-                        />
-                      </div>
-                      <span className="media-category-label">
-                        {meta.label}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
+      {fetchState.error ? (
+        <div
+          role="alert"
+          className="mx-auto mt-8 max-w-[480px] rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center"
+        >
+          <p className="text-base font-bold text-[#0F172A]">
+            We could not load the media categories
+          </p>
+          <p className="mt-1 text-sm text-[#334155]">{fetchState.error}</p>
+          <Button
+            type="button"
+            onClick={loadCategories}
+            className="mt-4 h-11 rounded-lg bg-[#C64091] px-6 font-semibold text-white shadow-none hover:bg-[#A03375]"
+          >
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div
+          aria-busy={fetchState.loading}
+          className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 md:grid-cols-3"
+        >
+          {tiles.map(({ meta, apiRow }) => (
+            <button
+              key={meta.key}
+              type="button"
+              // The next page needs the category ids that are still loading.
+              disabled={fetchState.loading}
+              onClick={() => handleCategoryClick(apiRow, meta)}
+              className="group flex w-full flex-col overflow-hidden rounded-2xl border-2 border-[#E2E8F0] bg-white text-left hover:border-[#C64091] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C64091] disabled:cursor-progress"
+              data-testid={`admin-category-${meta.key}`}
+            >
+              <span className="block h-[92px] w-full overflow-hidden bg-[#FCE7F3] sm:h-[136px]">
+                <img
+                  src={meta.icon || apiRow?.iconUrl}
+                  alt=""
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                />
+              </span>
+              <span className="flex w-full flex-1 items-start gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-6 text-[#0F172A] sm:text-base">
+                    {meta.label}
+                  </span>
+                  <span className="block text-xs leading-[18px] text-[#334155] sm:text-[13px]">
+                    {meta.desc}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className="mt-1 hidden h-8 w-8 shrink-0 place-items-center rounded-full border border-[#E2E8F0] text-[#C64091] group-hover:border-[#C64091] group-hover:bg-[#C64091] group-hover:text-white sm:grid"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </ListingChoicePage>
   );
 }

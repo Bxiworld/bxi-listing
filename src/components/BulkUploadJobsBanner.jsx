@@ -5,6 +5,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
+  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import { bulkUploadApi } from "../utils/api";
@@ -22,6 +23,7 @@ import { cn } from "../lib/utils";
  * Seller Hub.
  */
 const POLL_MS = 10000;
+const PREVIEW_COUNT = 2;
 
 function statusMeta(job) {
   switch (job.status) {
@@ -70,6 +72,7 @@ export default function BulkUploadJobsBanner() {
   const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -111,6 +114,10 @@ export default function BulkUploadJobsBanner() {
 
   if (!loaded || visible.length === 0) return null;
 
+  // Files still being processed always show; the rest wait behind "Show all".
+  const running = visible.filter((j) => j.status === "processing").length;
+  const shown = showAll ? visible : visible.slice(0, Math.max(PREVIEW_COUNT, running));
+
   const resume = (job) => {
     void navigate(`/bulkupload/status/${job.webhook_id}`, {
       state: {
@@ -123,40 +130,52 @@ export default function BulkUploadJobsBanner() {
   };
 
   return (
-    <div
-      className="relative z-20 w-full max-w-6xl mx-auto px-4 pt-6 mb-[60px] max-md:mb-[40px]"
+    <section
+      className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
       data-testid="bulk-jobs-banner"
     >
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50/60">
-          <h3
-            className="text-sm font-bold text-gray-900"
-            style={{ fontFamily: "Manrope, sans-serif" }}
-          >
+      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="font-[Inter] text-[15px] font-semibold text-[#0F172A]">
             Your bulk uploads
-          </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Resume processing or download finished files — you don&apos;t need
-            to re-upload.
+          </h2>
+          <p className="mt-0.5 text-[13px] text-[#334155]">
+            Resume processing or download finished files. You don&apos;t need to
+            re-upload.
           </p>
         </div>
-        <ul className="max-h-72 overflow-y-auto overscroll-contain divide-y divide-gray-100">
-          {visible.map((job) => {
+        {visible.length > shown.length || showAll ? (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 text-[13px] font-semibold text-[#C64091] hover:border-[#C64091]"
+          >
+            {showAll ? "Show less" : `Show all ${visible.length}`}
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform", showAll && "rotate-180")}
+            />
+          </button>
+        ) : null}
+      </div>
+      <ul className="grid max-h-80 grid-cols-1 gap-px overflow-y-auto overscroll-contain bg-[#E2E8F0] md:grid-cols-2">
+        {shown.map((job) => {
             const { label, cls, Icon } = statusMeta(job);
             const processing = job.status === "processing";
             return (
-              <li
-                key={job.webhook_id}
-                className="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 cursor-pointer"
+            <li key={job.webhook_id} className="min-w-0 bg-white md:last:odd:col-span-2">
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#FEF7FC]"
                 onClick={() => resume(job)}
                 data-testid="bulk-job-row"
               >
                 <FileSpreadsheet className="h-5 w-5 shrink-0 text-[#C64091]" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 truncate">
+                  <p className="truncate text-sm font-medium text-[#0F172A]">
                     {job.file_name || job.category || "Bulk upload"}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">
+                  <p className="truncate text-[12.5px] text-[#334155]">
                     {job.category ? `${job.category} · ` : ""}
                     {relativeTime(job.submitted_at || job.created_at)}
                   </p>
@@ -172,12 +191,12 @@ export default function BulkUploadJobsBanner() {
                   />
                   {label}
                 </span>
-                <ChevronRight className="h-4 w-4 text-gray-300 shrink-0" />
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#334155]" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

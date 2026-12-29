@@ -46,7 +46,6 @@ const MediaOnlineProductInfo = lazyPage(() => import('./pages/MediaOnline/MediaO
 const MediaOnlineTechInfo = lazyPage(() => import('./pages/MediaOnline/MediaOnlineTechInfo'));
 const MediaMultiplexProductInfo = lazyPage(() => import('./pages/MediaOnline/MediaMultiplexProductInfo'));
 const MediaMultiplexTechInfo = lazyPage(() => import('./pages/MediaOnline/MediaMultiplexTechInfo'));
-const MultiplexMediaProductPreview = lazyPage(() => import('./pages/MediaOnline/MultiplexMediaProductPreview'));
 const MultiplexGoLive = lazyPage(() => import('./pages/MediaOnline/MultiplexGoLive'));
 const DigitalScreensProductInfo = lazyPage(() => import('./pages/MediaOnline/DigitalScreensProductInfo'));
 const DigitalScreensTechInfo = lazyPage(() => import('./pages/MediaOnline/DigitalScreensTechInfo'));
@@ -57,14 +56,12 @@ const MediaOfflineGeneralInfo = lazyPage(() => import('./pages/MediaOffline/Gene
 const MediaOfflineProductInfo = lazyPage(() => import('./pages/MediaOffline/MediaOfflineProductInfo'));
 const HoardingProductInfo = lazyPage(() => import('./pages/MediaOffline/HoardingProductInfo'));
 const HoardingTechInfo = lazyPage(() => import('./pages/MediaOffline/HoardingTechInfo'));
-const HoardingMediaProductPreview = lazyPage(() => import('./pages/MediaOffline/HoardingMediaProductPreview'));
 const MediaOfflineTechInfo = lazyPage(() => import('./pages/MediaOffline/MediaOfflineTechInfo'));
 
 // Voucher Components
 const HotelsProductInfo = lazyPage(() => import('./pages/Vouchers/HotelsProductInfo'));
 const VoucherTechInfo = lazyPage(() => import('./pages/Vouchers/VoucherTechInfo'));
 const VoucherDesign = lazyPage(() => import('./pages/Vouchers/EditVoucherTemplate/Voucher'));
-const VoucherGoLive = lazyPage(() => import('./pages/Vouchers/VoucherGoLive'));
 
 // Product Categories
 const productCategories = [
@@ -392,13 +389,13 @@ function App() {
 
               {/* Media-specific subcategory routes (multiplex, digital screens, hoarding) */}
               {/* These routes use specialized components for complex media flows */}
-              <Route path="/mediaonline/mediaonlinemultiplexproductinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><MediaMultiplexProductInfo /></ListingAccessGuard>} />
-              <Route path="/mediaonline/mediamultiplextechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><MediaMultiplexTechInfo /></ListingAccessGuard>} />
-              <Route path="/mediaonline/mediaonlinedigitalscreensinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><DigitalScreensProductInfo /></ListingAccessGuard>} />
-              <Route path="/mediaonline/mediaonlinedigitalscreenstechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><DigitalScreensTechInfo /></ListingAccessGuard>} />
-              <Route path="/mediaonline/digitalscreensgolive/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><DigitalScreensGoLive /></ListingAccessGuard>} />
-              <Route path="/mediaoffline/mediaofflinehoardinginfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><HoardingProductInfo /></ListingAccessGuard>} />
-              <Route path="/mediaoffline/mediaofflinehoardingtechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><HoardingTechInfo /></ListingAccessGuard>} />
+              <Route path="/mediaonline/mediaonlinemultiplexproductinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><ProductStepLayout category="mediaonline"><MediaMultiplexProductInfo /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaonline/mediamultiplextechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><ProductStepLayout category="mediaonline"><MediaMultiplexTechInfo /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaonline/mediaonlinedigitalscreensinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><ProductStepLayout category="mediaonline"><DigitalScreensProductInfo /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaonline/mediaonlinedigitalscreenstechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><ProductStepLayout category="mediaonline"><DigitalScreensTechInfo /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaonline/digitalscreensgolive/:id" element={<ListingAccessGuard kind="product" category="mediaonline"><ProductStepLayout category="mediaonline"><DigitalScreensGoLive /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaoffline/mediaofflinehoardinginfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><ProductStepLayout category="mediaoffline"><HoardingProductInfo /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/mediaoffline/mediaofflinehoardingtechinfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><ProductStepLayout category="mediaoffline"><HoardingTechInfo /></ProductStepLayout></ListingAccessGuard>} />
               <Route
                 path="/mediaoffline/hoardingsgolive/:id"
                 element={
@@ -407,7 +404,7 @@ function App() {
                   </ListingAccessGuard>
                 }
               />
-              <Route path="/mediaoffline/mediaofflineproductinfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><MediaOfflineProductInfo /></ListingAccessGuard>} />
+              <Route path="/mediaoffline/mediaofflineproductinfo/:id" element={<ListingAccessGuard kind="product" category="mediaoffline"><ProductStepLayout category="mediaoffline"><MediaOfflineProductInfo /></ProductStepLayout></ListingAccessGuard>} />
 
               {/* Voucher Routes */}
               <Route
@@ -522,9 +519,7 @@ function App() {
                     path={`/${category}/vouchergolive`}
                     element={
                       <ListingAccessGuard kind="voucher" category={category}>
-                        <ProductStepLayout category={category}>
-                          <VoucherGoLive category={category} />
-                        </ProductStepLayout>
+                        <ProductPreview />
                       </ListingAccessGuard>
                     }
                   />
@@ -532,9 +527,7 @@ function App() {
                     path={`/${category}/vouchergolive/:id`}
                     element={
                       <ListingAccessGuard kind="voucher" category={category}>
-                        <ProductStepLayout category={category}>
-                          <VoucherGoLive category={category} />
-                        </ProductStepLayout>
+                        <ProductPreview />
                       </ListingAccessGuard>
                     }
                   />
@@ -566,7 +559,7 @@ function App() {
               <Route path="/hotelsVoucher/hotelstechinfo/:id" element={<ListingAccessGuard kind="voucher" category="hotelsVoucher"><ProductStepLayout category="hotelsVoucher"><VoucherTechInfo category="hotelsVoucher" /></ProductStepLayout></ListingAccessGuard>} />
               <Route path="/hotelsVoucher/hotelsdesign/:id" element={<ListingAccessGuard kind="voucher" category="hotelsVoucher"><ProductStepLayout category="hotelsVoucher"><VoucherDesign category="hotelsVoucher" /></ProductStepLayout></ListingAccessGuard>} />
               <Route path="/hotelsVoucher/voucherdesign/:id" element={<ListingAccessGuard kind="voucher" category="hotelsVoucher"><ProductStepLayout category="hotelsVoucher"><VoucherDesign category="hotelsVoucher" /></ProductStepLayout></ListingAccessGuard>} />
-              <Route path="/hotelsVoucher/hotelsgolive/:id" element={<ListingAccessGuard kind="voucher" category="hotelsVoucher"><ProductStepLayout category="hotelsVoucher"><VoucherGoLive category="hotelsVoucher" /></ProductStepLayout></ListingAccessGuard>} />
+              <Route path="/hotelsVoucher/hotelsgolive/:id" element={<ListingAccessGuard kind="voucher" category="hotelsVoucher"><ProductPreview /></ListingAccessGuard>} />
 
               {/* Bulk Upload Routes */}
               <Route
@@ -651,8 +644,8 @@ function App() {
               <Route path="/RestaurantProductPreview/:id" element={<ProductPreview />} />
               <Route path="/fmcgproductpreview/:id" element={<ProductPreview />} />
               <Route path="/mediaonlineproductpreview/:id" element={<ProductPreview />} />
-              <Route path="/multiplexmediaonlineproductpreview/:id" element={<MultiplexMediaProductPreview />} />
-              <Route path="/hoardingmediaofflineproductpreview/:id" element={<HoardingMediaProductPreview />} />
+              <Route path="/multiplexmediaonlineproductpreview/:id" element={<ProductPreview />} />
+              <Route path="/hoardingmediaofflineproductpreview/:id" element={<ProductPreview />} />
               <Route path="/mediaSheetsProductsPreview/:id" element={<ProductPreview />} />
               <Route path="/mobilityproductpreview/:id" element={<ProductPreview />} />
               <Route path="/textilepreviewpage/:id" element={<ProductPreview />} />

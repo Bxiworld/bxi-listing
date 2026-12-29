@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Plus, Package, Loader2, Search, X } from 'lucide-react';
+import { Plus, Package, Search, X } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import {
@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '../components/ui/select';
 import { ProductCard } from '../components/products/ProductCard';
-import { TabCard } from '../components/products/TabCard';
+import { TabCard, getTabLabel } from '../components/products/TabCard';
 import { DeleteDialog } from '../components/products/DeleteDialog';
 import AdminListingChangeDialog from '../components/products/AdminListingChangeDialog';
 import {
@@ -49,6 +49,7 @@ import { PRODUCT_TYPE_BY_CATEGORY } from '../config/categoryFormConfig';
 import { isMediaListing, isVoucherListing, passesSellerHubDraftTabListing, getProductSubCategoryName, getVoucherVertical } from '../utils/listingProductFields';
 import { getSellerHubCategoryFromSubcategory } from '../utils/sellerHubCategory';
 import { productApi } from '../utils/api';
+import { cn } from '../lib/utils';
 
 const HUB_PAGE_SIZE = 20;
 const HUB_CATALOG_MAX = 5000;
@@ -103,6 +104,21 @@ const productMatchesCategoryFilter = (product, selectedType) => {
     subcategoryCategory || normalizeCategory(getVoucherVertical(product));
   return Boolean(category) && aliasPool.has(category);
 };
+
+/** Shared page width, so every section starts and ends on the same line. */
+const WRAP = 'mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8';
+
+const GridSkeleton = () => (
+  <div className="product-grid" aria-busy="true" aria-label="Loading listings">
+    {Array.from({ length: 6 }, (_, i) => (
+      <div key={i} className="h-[300px] animate-pulse rounded-xl border border-[#E2E8F0]">
+        <div className="h-[150px] rounded-t-xl bg-[#EEF4FB]" />
+        <div className="m-4 h-4 w-3/4 rounded bg-[#EEF4FB]" />
+        <div className="m-4 h-4 w-1/2 rounded bg-[#EEF4FB]" />
+      </div>
+    ))}
+  </div>
+);
 
 function filterSellerHubProducts(
   source,
@@ -483,64 +499,40 @@ export default function SellerHub() {
     }
   };
 
-  // Get section title
-  const getSectionTitle = () => {
-    if (isMedia) {
-      switch (activeTab) {
-        case 'Live': return 'Live Media';
-        case 'In Draft': return 'In Draft Media';
-        case 'Admin Review': return 'Admin Review Media';
-        case 'Delist': return 'Delisted Media';
-        case 'Rejected': return 'Rejected Media';
-        case 'All': return 'All Media';
-        default: return 'Products';
-      }
-    }
-    switch (activeTab) {
-      case 'Live': return 'Live Products';
-      case 'In Draft': return 'In Draft Products';
-      case 'Admin Review': return 'Admin Review Products';
-      case 'Delist': return 'Delisted Products';
-      case 'Rejected': return 'Rejected Products';
-      case 'All': return 'All Products';
-      default: return 'Products';
-    }
-  };
-
   // Calculate total products for hero
   const totalProductsCount = tabCounts['All'] || 0;
+  const draftCount = tabCounts['In Draft'] || 0;
+  const sectionTitle = getTabLabel(activeTab, isMedia);
+  const openAddListing = () =>
+    navigate(showAdminView ? '/allcategoriesadmin' : addListingPath);
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]" data-testid="seller-hub-page">
-      {authLoading ? (
-        <div className="loading-container">
-          <Loader2 className="w-10 h-10 animate-spin text-[#C64091]" />
-        </div>
-      ) : null}
+    <div className="min-h-screen bg-white pb-10" data-testid="seller-hub-page">
       {/* Hero Section */}
       <div className="seller-hero">
-        <div className="seller-hero-content" >
-          <>
-            <h1>{showAdminView ? 'Ready Stock Listings' : 'Sell with BXI'}</h1>
-            <p>Manage your {totalProductsCount} {listingTypeLabel}{showAdminView ? ' (Admin view)' : ''}</p>
-          </>
+        <div className={cn(WRAP, 'relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4')}>
+          <div>
+            <h1 className="font-[Inter] text-[26px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[32px]">
+              {showAdminView ? 'Ready Stock Listings' : 'Sell with BXI'}
+            </h1>
+            <p className="mt-1.5 text-[15px] text-white sm:text-base">
+              Manage your {totalProductsCount} {listingTypeLabel}{showAdminView ? ' (Admin view)' : ''}
+            </p>
+          </div>
           <Button
-            onClick={() => navigate(showAdminView ? '/allcategoriesadmin' : addListingPath)}
-            className="bg-white text-[#C64091] hover:bg-gray-100 font-semibold px-6 py-3 h-auto shadow-lg hover:shadow-xl transition-shadow"
+            onClick={openAddListing}
+            className="h-11 rounded-lg bg-white px-5 font-semibold text-[#C64091] shadow-none hover:bg-[#FEF7FC]"
             data-testid="add-product-btn"
           >
-            <Plus className="w-5 h-5 mr-2" />
+            <Plus className="mr-1 h-5 w-5" />
             {addListingLabel}
           </Button>
         </div>
       </div>
 
-      {/* Bulk upload recovery: resume/download in-flight or finished jobs without re-uploading */}
-      <BulkUploadJobsBanner />
-
-      {/* Tab Cards */}
-      <div className="tab-cards-container" >
-        <div className="tab-cards-grid">
+      <div className={cn(WRAP, 'space-y-6 pt-6')}>
+        {/* Status cards */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {TABS.map((tab) => (
             <TabCard
               key={tab}
@@ -549,21 +541,24 @@ export default function SellerHub() {
               isActive={activeTab === tab}
               onClick={() => handleTabChange(tab)}
               isMedia={isMedia}
-              buttonVariant={tab === 'Live Products' || tab === 'All Products' ? 'filled' : 'outline'}
             />
           ))}
         </div>
+
+        {/* Bulk upload recovery: resume/download in-flight or finished jobs without re-uploading */}
+        <BulkUploadJobsBanner />
       </div>
 
-      {/* Section Title */}
-      <div className="section-header">
-        <h2 className="section-title" data-testid="section-title">
-          {getSectionTitle()}
+      {/* Heading, filters and search */}
+      <div className={cn(WRAP, 'flex flex-col gap-3 pb-5 pt-8 md:flex-row md:flex-wrap md:items-center md:justify-between')}>
+        <h2 className="font-[Inter] text-xl font-bold tracking-[-0.01em] text-[#0F172A]" data-testid="section-title">
+          {sectionTitle}
         </h2>
 
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:items-center">
         {showAdminView && (
-          <div className="admin-filter">
-            <div className="admin-filter-select w-[220px]">
+          <>
+            <div className="w-full sm:w-[190px]">
               <Select
                 value={selectedType || undefined}
                 onValueChange={(value) => {
@@ -577,7 +572,7 @@ export default function SellerHub() {
                 <SelectTrigger
                   data-testid="sellerhub-category-filter"
                   aria-label="Category filter"
-                  className="bg-white"
+                  className="h-11 rounded-lg border-[#E2E8F0] bg-white"
                 >
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
@@ -592,7 +587,7 @@ export default function SellerHub() {
               </Select>
             </div>
 
-            <div className="admin-filter-select w-[260px]">
+            <div className="w-full sm:w-[210px]">
               <Select
                 value={selectedListingType || undefined}
                 onValueChange={(value) => {
@@ -605,7 +600,7 @@ export default function SellerHub() {
                   data-testid="sellerhub-listing-type-filter"
                   aria-label="Listing type filter"
                   disabled={!selectedType}
-                  className="bg-white"
+                  className="h-11 rounded-lg border-[#E2E8F0] bg-white"
                 >
                   <SelectValue
                     placeholder={selectedType ? 'All Types' : 'Select Category First'}
@@ -621,21 +616,18 @@ export default function SellerHub() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </>
         )}
-      </div>
-
-      <div className="w-full max-w-xl mx-auto px-4 mb-6">
-        <div className="relative">
+          <div className="relative w-full sm:w-[320px]">
           <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#334155] pointer-events-none"
             aria-hidden
           />
           <Input
             value={hubSearch}
             onChange={(e) => setHubSearch(e.target.value)}
             placeholder="Search by name, category, ID…"
-            className="pl-9 pr-9 h-10 bg-white border-[#E5E8EB]"
+            className="h-11 rounded-lg border-[#E2E8F0] bg-white pl-9 pr-9 shadow-none"
             data-testid="sellerhub-search"
             aria-label="Search listings in this tab"
           />
@@ -651,8 +643,9 @@ export default function SellerHub() {
             </button>
           ) : null}
         </div>
+        </div>
         {hubSearch.trim() || isHubFilterActive ? (
-          <p className="text-xs text-muted-foreground mt-2 text-center">
+          <p className="w-full text-[13px] text-[#334155]" role="status">
             {activeLoading
               ? 'Loading listings for search and filters…'
               : `Showing ${matchTotal} match${matchTotal === 1 ? '' : 'es'} in this tab${isHubFilterActive && !hubSearch.trim() ? ' for the selected filters' : ''}.`}
@@ -660,11 +653,10 @@ export default function SellerHub() {
         ) : null}
       </div>
 
+      <div className={WRAP}>
       {/* Product Grid */}
-      {activeLoading ? (
-        <div className="loading-container">
-          <Loader2 className="w-10 h-10 animate-spin text-[#C64091]" />
-        </div>
+      {activeLoading || authLoading ? (
+        <GridSkeleton />
       ) : displayProducts && displayProducts.length > 0 ? (
         <>
           <div className="product-grid" data-testid="product-grid">
@@ -688,7 +680,7 @@ export default function SellerHub() {
           {activeTotalPages > 1 && (
             <div className="pagination-container">
               <Pagination>
-                <PaginationContent>
+                <PaginationContent className="flex-wrap justify-center">
                   <PaginationItem>
                     <PaginationPrevious
                       onClick={() => currentPage > 1 && handlePageChange(currentPage - 1)}
@@ -758,18 +750,34 @@ export default function SellerHub() {
         <div className="empty-state" data-testid="empty-state">
           <Package className="empty-state-icon" />
           <p className="empty-state-text">
-            No {isMedia ? 'media' : (hasVoucherAccess && !hasProductAccess ? 'vouchers' : 'products')} in this section yet.
+            No {hasVoucherAccess && !hasProductAccess ? 'vouchers' : sectionTitle.toLowerCase()} yet.
           </p>
-          <Button
-            onClick={() => navigate(addListingPath)}
-            className="mt-4 bg-[#C64091] hover:bg-[#A03375]"
-            data-testid="empty-add-product-btn"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Your First {hasProductAccess ? (isMedia ? 'Media' : 'Product') : 'Voucher'}
-          </Button>
+          {activeTab === 'Live' && draftCount > 0 ? (
+            <>
+              <p className="mt-1 text-sm text-[#334155]">
+                You have {draftCount} in draft. Finish one and send it for review to go live.
+              </p>
+              <Button
+                onClick={() => handleTabChange('In Draft')}
+                className="mt-4 h-11 rounded-lg bg-[#C64091] px-5 shadow-none hover:bg-[#A03375]"
+                data-testid="empty-view-drafts-btn"
+              >
+                View drafts
+              </Button>
+            </>
+          ) : totalProductsCount === 0 ? (
+            <Button
+              onClick={openAddListing}
+              className="mt-4 h-11 rounded-lg bg-[#C64091] px-5 shadow-none hover:bg-[#A03375]"
+              data-testid="empty-add-product-btn"
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Add Your First {hasProductAccess ? (isMedia ? 'Media' : 'Product') : 'Voucher'}
+            </Button>
+          ) : null}
         </div>
       )}
+      </div>
 
       {/* Delete Dialog */}
       <DeleteDialog

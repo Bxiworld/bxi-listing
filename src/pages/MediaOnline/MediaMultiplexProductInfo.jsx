@@ -1,613 +1,285 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Download, Upload, X, Info } from 'lucide-react';
-import { DataGrid } from '@mui/x-data-grid';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select';
-import { Badge } from '../../components/ui/badge';
 import { toast } from 'sonner';
-import api, { mediaApi } from '../../utils/api';
-import StateData from '../../utils/StateCityArray.json';
-import { Stepper } from '../AddProduct/AddProductSteps';
+import { MonitorPlay } from 'lucide-react';
+import { FormCard } from '../../components/ListingFormParts';
 import {
-  LISTING_GST_RATE_OPTIONS,
-  formatListingGstPercentLabel,
-} from '../../utils/gstOptions';
+  FormLoading,
+  RemoveButton,
+  StepActions,
+  TagsCard,
+  TextField,
+  confirmCancel,
+  FixedField,
+  isBlank,
+} from '../../components/MediaFormFields';
+import MediaStepShell, { LOAD_ERROR, useMediaListing } from '../../components/MediaStepShell';
+import {
+  SheetRowsCard,
+  SheetUploadCard,
+  getLowestPrices,
+  isExcelFile,
+  toCardPricing,
+} from '../../components/ScreenSheet';
+import api, { mediaApi } from '../../utils/api';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { MEDIA_GST_RATE } from '../../utils/gstOptions';
+import { CINEMA_COLUMNS, getCinemaState, toCinemaRows } from '../../utils/screenSheets';
 
-/** Radix Select forbids SelectItem value=""; use sentinel for “show all states”. */
-const ALL_STATES_VALUE = '__all_states__';
+const TEMPLATE_URL =
+  'https://mediajourneyexcel.sfo3.cdn.digitaloceanspaces.com/Cinema_excel_template.xlsx';
+const DEFAULT_MIN_QUANTITY = 1;
+const DEFAULT_MAX_QUANTITY = 100;
 
-/** Column order matches multiplex inventory Excel: Sr_No … Discounted_MRP. */
-const columns = [
-  { field: 'srNo', headerName: 'Sr No', width: 72 },
-  { field: 'state', headerName: 'State', width: 120 },
-  { field: 'city', headerName: 'City', width: 120 },
-  { field: 'cinemaCategory', headerName: 'Cinema category', width: 140 },
-  { field: 'cinema', headerName: 'Cinema', width: 160 },
-  { field: 'audiNum', headerName: 'Audi #', width: 88 },
-  { field: 'seatingCapacity', headerName: 'Seating capacity', width: 120 },
-  { field: 'screenCode', headerName: 'Screen code', width: 130 },
-  { field: 'casCodes', headerName: 'CAS codes', width: 110 },
-  { field: 'uploadCodes', headerName: 'Upload codes', width: 110 },
-  { field: 'audiForm', headerName: 'Audi form', width: 100 },
-  { field: 'PricePerUnit', headerName: 'MRP', width: 90 },
-  { field: 'DiscountedPrice', headerName: 'Discounted MRP', width: 120 },
-];
+const getScreens = async (id) => {
+  try {
+    const response = await mediaApi.getMultiplexScreensById(id);
+    return toCinemaRows(response?.data?.data);
+  } catch (error) {
+    // Nothing uploaded yet.
+    if (error?.response?.status === 404) return [];
+    throw error;
+  }
+};
 
-/** API returns { screens: [...] } (Mongo subdocs use lowercase geo fields). */
-function mapMultiplexDocToGridRows(doc) {
-  if (!doc) return [];
-  const list = Array.isArray(doc.screens)
-    ? doc.screens
-    : Array.isArray(doc)
-      ? doc
-      : [];
-  return list.map((s, idx) => ({
-    id: s._id?.toString?.() || `row-${idx}-${s.screenCode || ''}`,
-    srNo: s.srNo ?? idx + 1,
-    state: s.state || '',
-    city: s.city || '',
-    cinemaCategory: s.cinemaCategory || '',
-    cinema: s.cinema || '',
-    audiNum: s.audiNum ?? '',
-    seatingCapacity: s.seatingCapacity ?? '',
-    screenCode: s.screenCode || '',
-    casCodes: s.casCodes ?? s.CASCodes ?? '',
-    uploadCodes: s.uploadCodes ?? s.UploadCodes ?? '',
-    audiForm: s.audiForm || '',
-    PricePerUnit: s.PricePerUnit ?? 0,
-    DiscountedPrice: s.DiscountedPrice ?? 0,
-  }));
-}
+const firstText = (...values) => String(values.find((value) => !isBlank(value)) ?? '').trim();
 
-const schema = z.object({
-  GST: z.string().min(1, 'GST is required'),
-  location: z.string().min(1, 'Location is required'),
-  repetition: z.string().min(1, 'Repetition is required'),
-  dimensionSize: z.string().min(1, 'Dimension size is required'),
-  minOrderQuantity: z.coerce.number().positive('Must be positive').min(1),
-  maxOrderQuantity: z.coerce.number().positive('Must be positive').min(1),
-});
+const readForm = (product) => {
+  const media = product.mediaVariation || {};
+  const row = product.MediaVariation?.[0] || {};
+  return {
+    location: firstText(product.Location, product.location, row.location),
+    repetition: firstText(product.repetition, media.repetition, row.repetition),
+    dimensionSize: firstText(product.dimensionSize, media.dimensionSize, row.dimensionSize),
+    GST: MEDIA_GST_RATE,
+    minOrderQuantity:
+      Number(media.minOrderQuantityunit ?? row.minOrderQuantity) || DEFAULT_MIN_QUANTITY,
+    maxOrderQuantity:
+      Number(media.maxOrderQuantityunit ?? row.maxOrderQuantity) || DEFAULT_MAX_QUANTITY,
+  };
+};
 
 export default function MediaMultiplexProductInfo() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [file, setFile] = useState(null);
-  const [rows, setRows] = useState([]);
-  const [filteredRows, setFilteredRows] = useState([]);
-  const [selectedState, setSelectedState] = useState(ALL_STATES_VALUE);
+  const { product, setProduct, loadFailed } = useMediaListing(id);
+  const [rows, setRows] = useState(null);
+  const [rowsFailed, setRowsFailed] = useState(false);
+  const [form, setForm] = useState(null);
+  const [otherVariations, setOtherVariations] = useState([]);
   const [tags, setTags] = useState([]);
-  const [tagInput, setTagInput] = useState('');
-  const [mediaVariations, setMediaVariations] = useState([]);
-  const [productData, setProductData] = useState(null);
-  const fileInputRef = useRef(null);
+  const [fileName, setFileName] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const set = (key) => (value) =>
+    setForm((prev) => ({ ...prev, [key]: value?.target ? value.target.value : value }));
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      GST: '18',
-      location: '',
-      repetition: '',
-      dimensionSize: '',
-      minOrderQuantity: 1,
-      maxOrderQuantity: 100,
-    },
-  });
-
-  // Fetch existing product data
   useEffect(() => {
-    if (!id) return;
-    const fetchProduct = async () => {
-      try {
-        const res = await api.get(`/product/get_product_byId/${id}`);
-        setProductData(res?.data);
-        if (res?.data?.tags) setTags(res.data.tags);
-      } catch (error) {
-        console.error('Error fetching product:', error);
-      }
+    if (!product || form) return;
+    setForm(readForm(product));
+    setTags(product.tags || []);
+    // The first variation is the one edited on this page.
+    setOtherVariations((product.MediaVariation || []).slice(1));
+  }, [product, form]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getScreens(id)
+      .then((screens) => isCurrent && setRows(screens))
+      .catch(() => isCurrent && setRowsFailed(true));
+    return () => {
+      isCurrent = false;
     };
-    void fetchProduct();
   }, [id]);
 
-  // Restore product-info fields when resuming a draft (Location lives on product root after save).
-  useEffect(() => {
-    if (!productData?._id) return;
-    const mv =
-      productData.mediaVariation && typeof productData.mediaVariation === 'object'
-        ? productData.mediaVariation
-        : {};
-    const mvArr = Array.isArray(productData.MediaVariation)
-      ? productData.MediaVariation
-      : [];
-    const firstRow = mvArr[0] || {};
+  if (!form || !rows) {
+    return <FormLoading error={(loadFailed || rowsFailed) && LOAD_ERROR} />;
+  }
 
-    const loc =
-      productData.Location ||
-      productData.location ||
-      firstRow.location ||
-      '';
-    const rep =
-      productData.repetition ||
-      mv.repetition ||
-      firstRow.repetition ||
-      '';
-    const dim =
-      productData.dimensionSize ||
-      mv.dimensionSize ||
-      firstRow.dimensionSize ||
-      '';
+  const prices = getLowestPrices(rows, 'PricePerUnit', 'DiscountedPrice');
 
-    if (String(loc).trim()) setValue('location', String(loc).trim());
-    if (String(rep).trim()) setValue('repetition', String(rep).trim());
-    if (String(dim).trim()) setValue('dimensionSize', String(dim).trim());
-
-    const minQ =
-      mv.minOrderQuantityunit ?? firstRow.minOrderQuantity ?? firstRow.minOrderQuantityunit;
-    const maxQ =
-      mv.maxOrderQuantityunit ?? firstRow.maxOrderQuantity ?? firstRow.maxOrderQuantityunit;
-    if (minQ != null && minQ !== '' && !Number.isNaN(Number(minQ))) {
-      setValue('minOrderQuantity', Number(minQ));
+  const uploadSheet = async (file) => {
+    if (!isExcelFile(file)) {
+      toast.error('Please upload a valid Excel file (.xls or .xlsx)');
+      return;
     }
-    if (maxQ != null && maxQ !== '' && !Number.isNaN(Number(maxQ))) {
-      setValue('maxOrderQuantity', Number(maxQ));
-    }
-    if (mv.GST != null && mv.GST !== '') {
-      setValue('GST', String(mv.GST));
-    }
-
-    if (mvArr.length > 1) {
-      setMediaVariations(
-        mvArr.map((v) => ({
-          location: v.location || '',
-          repetition: v.repetition || '',
-          dimensionSize: v.dimensionSize || '',
-          minOrderQuantity: Number(v.minOrderQuantity ?? v.minOrderQuantityunit ?? 1) || 1,
-          maxOrderQuantity: Number(v.maxOrderQuantity ?? v.maxOrderQuantityunit ?? 100) || 100,
-        }))
-      );
-    }
-  }, [productData, setValue]);
-
-  useEffect(() => {
-    setSelectedState(ALL_STATES_VALUE);
-  }, [id]);
-
-  // Fetch multiplex screens (id = productId; API resolves MultiplexScreen by ProductId)
-  useEffect(() => {
-    if (!id) return;
-    const fetchScreens = async () => {
-      try {
-        const res = await mediaApi.getMultiplexScreensById(id);
-        const mappedRows = mapMultiplexDocToGridRows(res?.data?.data);
-        setRows(mappedRows);
-        setFilteredRows(mappedRows);
-      } catch (error) {
-        const status = error?.response?.status;
-        // No MultiplexScreen doc yet (user has not uploaded Excel) — expected, not an error.
-        if (status === 404) {
-          setRows([]);
-          setFilteredRows([]);
-          return;
-        }
-        console.error('Error fetching screens:', error);
-      }
-    };
-    void fetchScreens();
-  }, [id]);
-
-  // Filter rows by state (Excel `State` column when present; else infer from city list)
-  useEffect(() => {
-    if (!selectedState || selectedState === ALL_STATES_VALUE) {
-      setFilteredRows(rows);
-    } else {
-      setFilteredRows(
-        rows.filter((r) => {
-          const rowState = String(r.state || '').trim();
-          if (rowState)
-            return rowState.toLowerCase() === String(selectedState).toLowerCase();
-          const cityObj = StateData.find((s) => s.name === selectedState);
-          return cityObj?.data?.some(
-            (c) => c.toLowerCase() === String(r.city || '').toLowerCase()
-          );
-        })
-      );
-    }
-  }, [selectedState, rows]);
-
-  const handleExcelUpload = async (event) => {
-    const selectedFile = event.target.files?.[0];
-    if (!selectedFile) return;
-
-    const formData = new FormData();
-    formData.append('file', selectedFile);
+    const formData = new window.FormData();
+    formData.append('file', file);
     formData.append('ProductId', id);
-
+    setIsUploading(true);
     try {
-      toast.loading('Processing Excel file...');
-      const res = await mediaApi.uploadMultiplexExcel(formData);
-      toast.dismiss();
-      toast.success('Excel processed successfully!');
-
-      const listingPrices = res?.data?.listingPriceFromScreens;
-      if (listingPrices && (listingPrices.PricePerUnit != null || listingPrices.DiscountedPrice != null)) {
-        setProductData((prev) => {
-          const prevMv =
-            prev?.mediaVariation && typeof prev.mediaVariation === 'object'
-              ? { ...prev.mediaVariation }
-              : {};
-          return {
-            ...prev,
-            mediaVariation: {
-              ...prevMv,
-              ...(listingPrices.PricePerUnit != null && {
-                PricePerUnit: listingPrices.PricePerUnit,
-              }),
-              ...(listingPrices.DiscountedPrice != null && {
-                DiscountedPrice: listingPrices.DiscountedPrice,
-              }),
-            },
-          };
-        });
+      const response = await mediaApi.uploadMultiplexExcel(formData);
+      let screens = toCinemaRows(response?.data?.data);
+      if (screens.length === 0) screens = await getScreens(id);
+      setRows(screens);
+      setFileName(file.name);
+      const listed = response?.data?.listingPriceFromScreens;
+      if (listed) {
+        setProduct((prev) => ({
+          ...prev,
+          mediaVariation: {
+            ...prev.mediaVariation,
+            ...(listed.PricePerUnit != null && { PricePerUnit: listed.PricePerUnit }),
+            ...(listed.DiscountedPrice != null && { DiscountedPrice: listed.DiscountedPrice }),
+          },
+        }));
       }
-
-      try {
-        const fresh = await api.get(`/product/get_product_byId/${id}`);
-        if (fresh?.data) setProductData(fresh.data);
-      } catch (e) {
-        console.warn('Refetch product after Excel failed', e);
-      }
-
-      let mappedRows = mapMultiplexDocToGridRows(res?.data?.data);
-      if (mappedRows.length === 0 && id) {
-        try {
-          const screensRes = await mediaApi.getMultiplexScreensById(id);
-          mappedRows = mapMultiplexDocToGridRows(screensRes?.data?.data);
-        } catch (refetchErr) {
-          if (refetchErr?.response?.status !== 404) {
-            throw refetchErr;
-          }
-        }
-      }
-      setRows(mappedRows);
-      setFilteredRows(mappedRows);
-      setFile(selectedFile);
+      if (screens.length === 0) toast.error('The Excel file has no screen rows');
+      else toast.success('Excel processed successfully!');
     } catch (error) {
-      toast.dismiss();
-      toast.error(error?.response?.data?.message || 'Failed to process Excel');
+      toast.error(getApiErrorMessage(error, 'Failed to process Excel'));
+    } finally {
+      setIsUploading(false);
     }
   };
 
-  const handleAddTag = (e) => {
-    if (e.key === 'Enter' && tagInput.trim()) {
-      e.preventDefault();
-      if (!tags.includes(tagInput.trim())) {
-        setTags([...tags, tagInput.trim()]);
-      }
-      setTagInput('');
-    }
-  };
+  const stillNeeded = [
+    rows.length === 0 && 'the Excel file',
+    rows.length > 0 && (!prices.mrp || !prices.offer) && 'MRP and Discounted MRP in the Excel file',
+    !form.location.trim() && 'Location',
+    !form.repetition.trim() && 'Repetition',
+    !form.dimensionSize.trim() && 'Dimension Size',
+    tags.length === 0 && 'Tags',
+  ].filter(Boolean);
 
-  const handleRemoveTag = (tagToRemove) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
-  };
-
-  const handleAddMediaVariation = (data) => {
-    const variation = {
-      location: data.location,
-      repetition: data.repetition,
-      dimensionSize: data.dimensionSize,
-      minOrderQuantity: data.minOrderQuantity,
-      maxOrderQuantity: data.maxOrderQuantity,
+  const save = async (e) => {
+    e.preventDefault();
+    if (stillNeeded.length > 0 || isSaving || isUploading) return;
+    const primary = {
+      location: form.location.trim(),
+      repetition: form.repetition.trim(),
+      dimensionSize: form.dimensionSize.trim(),
+      minOrderQuantity: form.minOrderQuantity,
+      maxOrderQuantity: form.maxOrderQuantity,
     };
-    setMediaVariations([...mediaVariations, variation]);
-    setValue('location', '');
-    setValue('repetition', '');
-    setValue('dimensionSize', '');
-    toast.success('Media variation added successfully');
-  };
-
-  const handleRemoveMediaVariation = (idx) => {
-    setMediaVariations(mediaVariations.filter((_, i) => i !== idx));
-  };
-
-  const onSubmit = async (data) => {
-    if (rows.length === 0) {
-      toast.error('Please upload Excel with multiplex screens');
-      return;
-    }
-    if (tags.length === 0) {
-      toast.error('Please add at least one tag');
-      return;
-    }
-
-    setIsSubmitting(true);
+    setIsSaving(true);
     try {
-      const variationList =
-        mediaVariations.length > 0
-          ? mediaVariations
-          : [
-              {
-                location: data.location,
-                repetition: data.repetition,
-                dimensionSize: data.dimensionSize,
-                minOrderQuantity: data.minOrderQuantity,
-                maxOrderQuantity: data.maxOrderQuantity,
-              },
-            ];
-      const primary = variationList[0];
-
-      const existingMv =
-        productData?.mediaVariation &&
-        typeof productData.mediaVariation === 'object' &&
-        !Array.isArray(productData.mediaVariation)
-          ? { ...productData.mediaVariation }
-          : {};
-
-      const payload = {
+      await api.post('/product/product_mutation', {
         _id: id,
         ProductUploadStatus: 'technicalinformation',
-        GST: data.GST,
+        GST: form.GST,
         tags,
-        MediaVariation: variationList,
-        Location: String(primary?.location ?? data.location ?? '').trim(),
-        // Tech step + APIs read these from the product root / mediaVariation — not only inside MediaVariation[]
-        dimensionSize: primary?.dimensionSize ?? '',
-        repetition: primary?.repetition ?? '',
+        MediaVariation: [primary, ...otherVariations],
+        Location: primary.location,
+        // The next step reads these from the listing itself, not from MediaVariation.
+        dimensionSize: primary.dimensionSize,
+        repetition: primary.repetition,
         mediaVariation: {
-          ...existingMv,
-          dimensionSize: primary?.dimensionSize ?? existingMv.dimensionSize ?? '',
-          repetition: primary?.repetition ?? existingMv.repetition ?? '',
-          minOrderQuantityunit:
-            primary?.minOrderQuantity ??
-            existingMv.minOrderQuantityunit ??
-            1,
-          maxOrderQuantityunit:
-            primary?.maxOrderQuantity ??
-            existingMv.maxOrderQuantityunit ??
-            1,
-          GST: String(data.GST ?? existingMv.GST ?? '18'),
+          ...product.mediaVariation,
+          dimensionSize: primary.dimensionSize,
+          repetition: primary.repetition,
+          minOrderQuantityunit: primary.minOrderQuantity,
+          maxOrderQuantityunit: primary.maxOrderQuantity,
+          GST: form.GST,
         },
-      };
-
-      await api.post('/product/product_mutation', payload);
-      toast.success('Multiplex product information saved!');
+      });
       void navigate(`/mediaonline/mediamultiplextechinfo/${id}`);
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'Failed to save');
+      toast.error(getApiErrorMessage(error, 'Could not save. Please try again.'));
     } finally {
-      setIsSubmitting(false);
+      setIsSaving(false);
     }
-  };
-
-  // download template funtion with aws url
-  const handleDownloadTemplate = () => {
-    const fileUrl = 'https://mediajourneyexcel.sfo3.cdn.digitaloceanspaces.com/Cinema_excel_template.xlsx';
-    window.open(fileUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] py-8">
-      <div className="form-container">
-        <div className="stepper-layout">
-          <aside className="stepper-rail">
-            <Stepper currentStep={2} category="mediaonline" completedSteps={[1]} />
-          </aside>
-          <main className="stepper-content">
-        <div className="form-section">
-          <h2 className="form-section-title">Multiplex Product Information</h2>
+    <MediaStepShell
+      category="mediaonline"
+      step={2}
+      title="Multiplex Product Information"
+      product={product}
+      pricing={toCardPricing(prices)}
+    >
+      <form onSubmit={save} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <SheetUploadCard
+          title="Upload Multiplex Screens"
+          desc="Download the template, fill in screen details, and upload the Excel file"
+          templateUrl={TEMPLATE_URL}
+          note="One row for each screen, with its MRP and discounted MRP."
+          noun="screens"
+          count={rows.length}
+          fileName={fileName}
+          isUploading={isUploading}
+          onFile={uploadSheet}
+        />
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 mt-6">
-            {/* Excel Upload Section */}
-            <div className="space-y-4 p-6 border border-[#E5E8EB] rounded-lg bg-white">
-              <h3 className="text-base font-semibold text-[#111827]">Upload Multiplex Screens</h3>
-              <p className="text-sm text-[#6B7A99]">
-                Download the template, fill in screen details, and upload the Excel file
+        {rows.length > 0 && (
+          <SheetRowsCard
+            title="Multiplex Screens"
+            rows={rows}
+            columns={CINEMA_COLUMNS}
+            prices={prices}
+            getState={getCinemaState}
+          />
+        )}
+
+        <FormCard
+          icon={MonitorPlay}
+          title="Ad details"
+          desc="Where the ad is shown, how often, and the size buyers should prepare."
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField
+              id="location"
+              label="Location"
+              placeholder="e.g. Mumbai"
+              value={form.location}
+              onChange={set('location')}
+            />
+            <TextField
+              id="repetition"
+              label="Repetition"
+              placeholder="e.g. 10 times/day"
+              value={form.repetition}
+              onChange={set('repetition')}
+            />
+            <TextField
+              id="dimensionSize"
+              label="Dimension Size"
+              placeholder="e.g. 1920x1080"
+              value={form.dimensionSize}
+              onChange={set('dimensionSize')}
+            />
+            <FixedField label="GST" value={`${MEDIA_GST_RATE}%`} />
+          </div>
+          {otherVariations.length > 0 && (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+              <p className="text-sm font-medium text-[#0F172A]">
+                Added Variations ({otherVariations.length})
               </p>
-
-              <div className="flex gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleDownloadTemplate}
-                  className="border-[#C64091] text-[#C64091]"
-                >
-
-                  <Download className="w-4 h-4 mr-2" />
-                  Download Template
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-[#C64091] text-[#C64091]"
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  {file ? 'Change File' : 'Upload Excel'}
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleExcelUpload}
-                  className="hidden"
-                />
-              </div>
-
-              {file && (
-                <div className="flex items-center gap-2 text-sm text-[#6B7A99]">
-                  <Badge variant="secondary">{file.name}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => setFile(null)}
-                    className="text-[#C64091] hover:underline"
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                {otherVariations.map((variation, index) => (
+                  <li
+                    key={`${variation.location}-${index}`}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] px-4 py-3 text-sm text-[#0F172A]"
                   >
-                    Remove
-                  </button>
-                </div>
-              )}
+                    <span className="min-w-0 break-words">
+                      {[variation.location, variation.repetition, variation.dimensionSize]
+                        .filter(Boolean)
+                        .join(' | ')}
+                    </span>
+                    <RemoveButton
+                      label={`Remove ${variation.location}`}
+                      onClick={() =>
+                        setOtherVariations(otherVariations.filter((_, i) => i !== index))
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
             </div>
+          )}
+        </FormCard>
 
-            {/* State Filter */}
-            {rows.length > 0 && (
-              <div className="space-y-2">
-                <Label>Filter by State</Label>
-                <Select value={selectedState} onValueChange={setSelectedState}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All states" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_STATES_VALUE}>All States</SelectItem>
-                    {StateData.map((s) => (
-                      <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+        <TagsCard tags={tags} onChange={setTags} />
 
-            {/* DataGrid */}
-            {rows.length > 0 && (
-              <div className="space-y-2">
-                <Label>Multiplex Screens ({filteredRows.length})</Label>
-                <div style={{ height: 400, width: '100%' }}>
-                  <DataGrid
-                    rows={filteredRows}
-                    columns={columns}
-                    pageSize={5}
-                    rowsPerPageOptions={[5, 10, 20]}
-                    disableSelectionOnClick
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* GST */}
-            <div className="space-y-2">
-              <Label>GST <span className="text-red-500">*</span></Label>
-              <Select
-                value={watch('GST')}
-                onValueChange={(value) => setValue('GST', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LISTING_GST_RATE_OPTIONS.map((rate) => (
-                    <SelectItem key={rate} value={rate}>
-                      {formatListingGstPercentLabel(rate)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Media Variation */}
-            <div className="space-y-4 pt-4 border-t border-[#E5E8EB]">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Location <span className="text-red-500">*</span></Label>
-                  <Input placeholder="e.g. Mumbai" {...register('location')} />
-                  {errors.location && <p className="text-sm text-red-500">{errors.location.message}</p>}
-                </div>
-                <div className="space-y-2">
-                  <Label>Repetition <span className="text-red-500">*</span></Label>
-                  <Input placeholder="e.g. 10 times/day" {...register('repetition')} />
-                  {errors.repetition && <p className="text-sm text-red-500">{errors.repetition.message}</p>}
-                </div>
-                <div className="space-y-2">
-                  <Label>Dimension Size <span className="text-red-500">*</span></Label>
-                  <Input placeholder="e.g. 1920x1080" {...register('dimensionSize')} />
-                  {errors.dimensionSize && <p className="text-sm text-red-500">{errors.dimensionSize.message}</p>}
-                </div>
-              </div>
-
-              {mediaVariations.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Added Variations ({mediaVariations.length})</Label>
-                  <div className="space-y-2">
-                    {mediaVariations.map((v, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 border border-[#E5E8EB] rounded-md bg-white">
-                        <span className="text-sm">
-                          {v.location} | {v.repetition} | {v.dimensionSize} | Min: {v.minOrderQuantity} | Max: {v.maxOrderQuantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveMediaVariation(idx)}
-                          className="text-[#6B7A99] hover:text-[#C64091]"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Tags */}
-            <div className="space-y-2">
-              <Label>Tags <span className="text-red-500">*</span></Label>
-              <Input
-                placeholder="Type a tag and press Enter"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={handleAddTag}
-              />
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {tags.map((tag, idx) => (
-                    <Badge key={idx} variant="secondary" className="cursor-pointer" onClick={() => handleRemoveTag(tag)}>
-                      {tag} <X className="w-3 h-3 ml-1" />
-                    </Badge>
-                  ))}
-                </div>
-              )}
-              {tags.length === 0 && <p className="text-sm text-red-500">Add at least one tag</p>}
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-between pt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(`/mediaonline/general-info/${id}`)}
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting || rows.length === 0}
-                className="bg-[#C64091] hover:bg-[#A03375]"
-              >
-                {isSubmitting ? 'Saving...' : 'Save & Next'}
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
-          </form>
-        </div>
-          </main>
-        </div>
-      </div>
-    </div>
+        <StepActions
+          stillNeeded={stillNeeded}
+          isSaving={isSaving}
+          isBusy={isUploading}
+          onBack={() => navigate(`/mediaonline/general-info/${id}`)}
+          onCancel={() => confirmCancel(navigate)}
+        />
+      </form>
+    </MediaStepShell>
   );
 }

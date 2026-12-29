@@ -3,24 +3,7 @@ import { useNavigate, useLocation, useParams, useSearchParams } from 'react-rout
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Textarea } from '../../components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '../../components/ui/tooltip';
+import MediaGeneralInfoForm from '../../components/MediaGeneralInfoForm';
 import { toast } from 'sonner';
 import api from '../../utils/api';
 import {
@@ -34,13 +17,6 @@ import {
   filterFlatRowsForOfflineMediaCategory,
 } from '../../utils/mediaSubcategoryListing';
 import { getMediaJourney } from '../../constants/mediaMapping';
-import { Stepper } from '../AddProduct/AddProductSteps';
-
-/** Utility function to count letters/characters in a string */
-function countLetters(text) {
-  if (!text || typeof text !== 'string') return 0;
-  return text.length;
-}
 
 /**
  * Journey type determines the flow after general info:
@@ -57,6 +33,15 @@ const getJourneyRoute = (journey, productId) => {
     default:
       return `/mediaoffline/product-info/${productId}`;
   }
+};
+
+const TITLES = { hoarding: 'Hoarding', print: 'Print Media', offlinebtl: 'Offline BTL' };
+
+const PLACEHOLDERS = {
+  productname: 'Enter media name',
+  productsubtitle: 'Enter subtitle',
+  productdescription:
+    'Describe your media...',
 };
 
 const schema = z.object({
@@ -79,9 +64,6 @@ export default function MediaOfflineGeneralInfo() {
   const [productData, setProductData] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [resolvedStaticOptions, setResolvedStaticOptions] = useState([]);
-  const [productNameLetters, setProductNameLetters] = useState(0);
-  const [productSubtitleLetters, setProductSubtitleLetters] = useState(0);
-  const [descriptionLetters, setDescriptionLetters] = useState(0);
 
   // A saved listing decides its own media category. Storage holds the last one
   // that was opened, so it only helps a new listing.
@@ -108,13 +90,7 @@ export default function MediaOfflineGeneralInfo() {
   // Use static subcategories when we have them for this category (including Print Media)
   const useStaticSubcategories = staticSubcategories.length > 0;
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm({
+  const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       subcategory: '',
@@ -124,7 +100,7 @@ export default function MediaOfflineGeneralInfo() {
     },
   });
 
-  const selectedSubcategory = watch('subcategory');
+  const { handleSubmit, setValue } = form;
 
   // Non-static: load subcategories from /mediasubcategory/for_listing (scoped by offline media key)
   useEffect(() => {
@@ -353,7 +329,7 @@ export default function MediaOfflineGeneralInfo() {
   const isWaitingForListing = Boolean(id || location?.state?.id) && !productData;
   if (loading || isWaitingForListing) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] py-8 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center px-4 text-sm font-medium text-[#334155]">
         <div className="text-center">
           {loadFailed
             ? 'We could not load this listing. Please refresh the page.'
@@ -364,165 +340,23 @@ export default function MediaOfflineGeneralInfo() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] py-8">
-      <div className="form-container">
-        <div className="stepper-layout">
-          <aside className="stepper-rail">
-            <Stepper currentStep={1} category="mediaoffline" />
-          </aside>
-          <main className="stepper-content">
-        <div className="form-section">
-          <div className="flex items-center gap-2 mb-1">
-            <h2 className="form-section-title">
-              General Information - {({ hoarding: 'Hoarding', print: 'Print Media', offlinebtl: 'Offline BTL' })[mediaCategory] || 'Media Offline'}
-            </h2>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button type="button" className="text-[#6B7A99] hover:text-[#C64091]">
-                    <Info className="w-4 h-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>General Information refers to broad and fundamental knowledge or facts about a particular Media. It includes Basic details, features, or descriptions that will provide overview to the Buyer.</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 mt-6">
-            {/* Subcategory */}
-            <div className="space-y-2">
-              <Label htmlFor="subcategory">
-                Subcategory <span className="text-red-500">*</span>
-              </Label>
-              {productData?.ProductSubCategory && (
-                <p className="text-sm text-[#6B7A99]">
-                  Selected: <span className="text-[#C64091] font-medium">{getSubcategoryName(productData.ProductSubCategory)}</span>
-                </p>
-              )}
-              <Select
-                value={selectedSubcategory}
-                onValueChange={(value) => setValue('subcategory', value, { shouldValidate: true })}
-              >
-                <SelectTrigger id="subcategory" className={errors.subcategory ? 'border-red-500' : ''}>
-                  <SelectValue placeholder="Select subcategory" />
-                </SelectTrigger>
-                <SelectContent>
-                  {useStaticSubcategories
-                    ? resolvedStaticOptions
-                        .slice()
-                        .sort((a, b) =>
-                          a.label.toLowerCase().localeCompare(b.label.toLowerCase()),
-                        )
-                        .map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))
-                    : subcategories
-                        .sort((a, b) =>
-                          (a.Mediaofflinecategory || '')
-                            .toLowerCase()
-                            .localeCompare((b.Mediaofflinecategory || '').toLowerCase())
-                        )
-                        .map((item) => (
-                          <SelectItem key={item._id} value={item._id}>
-                            {item.Mediaofflinecategory}
-                          </SelectItem>
-                        ))}
-                </SelectContent>
-              </Select>
-              {errors.subcategory && (
-                <p className="text-sm text-red-500">{errors.subcategory.message}</p>
-              )}
-            </div>
-
-            {/* Product Name */}
-            <div className="space-y-2">
-              <Label htmlFor="productname">
-                Media Name <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="productname"
-                placeholder="Enter product name"
-                {...register('productname')}
-                onChange={(e) => setProductNameLetters(countLetters(e.target.value))}
-                className={errors.productname ? 'border-red-500' : ''}
-              />
-              <div className="flex items-center justify-between mt-1">
-                {errors.productname && (
-                  <p className="text-sm text-red-500">{errors.productname.message}</p>
-                )}
-                <p className="text-xs text-gray-500 ml-auto">{productNameLetters} / 50</p>
-              </div>
-            </div>
-
-            {/* Subtitle */}
-            <div className="space-y-2">
-              <Label htmlFor="productsubtitle">
-                Subtitle <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="productsubtitle"
-                placeholder="Enter subtitle"
-                {...register('productsubtitle')}
-                onChange={(e) => setProductSubtitleLetters(countLetters(e.target.value))}
-                className={errors.productsubtitle ? 'border-red-500' : ''}
-              />
-              <div className="flex items-center justify-between mt-1">
-                {errors.productsubtitle && (
-                  <p className="text-sm text-red-500">{errors.productsubtitle.message}</p>
-                )}
-                <p className="text-xs text-gray-500 ml-auto">{productSubtitleLetters} / 75</p>
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="productdescription">
-                Description <span className="text-red-500">*</span>
-              </Label>
-              <Textarea
-                id="productdescription"
-                placeholder="Describe your product..."
-                rows={5}
-                {...register('productdescription')}
-                onChange={(e) => setDescriptionLetters(countLetters(e.target.value))}
-                className={errors.productdescription ? 'border-red-500' : ''}
-              />
-              <div className="flex items-center justify-between mt-1">
-                {errors.productdescription && (
-                  <p className="text-sm text-red-500">{errors.productdescription.message}</p>
-                )}
-                <p className="text-xs text-gray-500 ml-auto">{descriptionLetters} / 1000</p>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-between pt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleCancel}
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-[#C64091] hover:bg-[#A03375]"
-              >
-                {isSubmitting ? 'Saving...' : 'Next'}
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
-          </form>
-        </div>
-          </main>
-        </div>
-      </div>
-    </div>
+    <MediaGeneralInfoForm
+      category="mediaoffline"
+      title={TITLES[mediaCategory] || 'Media Offline'}
+      form={form}
+      subcategories={
+        useStaticSubcategories
+          ? resolvedStaticOptions
+          : subcategories.map((item) => ({
+              value: item._id,
+              label: item.Mediaofflinecategory || '',
+            }))
+      }
+      savedSubcategory={productData?.ProductSubCategoryName}
+      placeholders={PLACEHOLDERS}
+      isSubmitting={isSubmitting}
+      onSubmit={handleSubmit(onSubmit)}
+      onCancel={handleCancel}
+    />
   );
 }

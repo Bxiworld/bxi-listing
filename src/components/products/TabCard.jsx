@@ -1,6 +1,5 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
-import { Button } from '@mui/material';
 import {
   CheckCircle2,
   FileEdit,
@@ -10,23 +9,20 @@ import {
   Layers
 } from 'lucide-react';
 
-const tabIcons = {
-  'Live': CheckCircle2,
-  'In Draft': FileEdit,
-  'Admin Review': Clock,
-  'Delist': Archive,
-  'Rejected': XCircle,
-  'All': Layers,
+const tabStyles = {
+  'Live': { Icon: CheckCircle2, color: '#059669' },
+  'In Draft': { Icon: FileEdit, color: '#D97706' },
+  'Admin Review': { Icon: Clock, color: '#2563EB' },
+  'Delist': { Icon: Archive, color: '#334155' },
+  'Rejected': { Icon: XCircle, color: '#DC2626' },
+  'All': { Icon: Layers, color: '#C64091' },
 };
 
-const tabColors = {
-  'Live': '#10B981',
-  'In Draft': '#F59E0B',
-  'Admin Review': '#3B82F6',
-  'Delist': '#6B7280',
-  'Rejected': '#EF4444',
-  'All': '#C64091',
-};
+const tabName = (tab) => (tab === 'Delist' ? 'Delisted' : tab);
+
+/** Heading above the list: "Live Products", "Delisted Media"… */
+export const getTabLabel = (tab, isMedia = false) =>
+  `${tabName(tab)} ${isMedia ? 'Media' : 'Products'}`;
 
 export const TabCard = ({
   tab,
@@ -35,62 +31,33 @@ export const TabCard = ({
   onClick,
   isMedia = false
 }) => {
-  const Icon = tabIcons[tab] || Layers;
-  const iconColor = tabColors[tab] || '#C64091';
-
-  // Adjust label for Media company type
-  const getLabel = () => {
-    if (!isMedia) return `${tab} Products`;
-
-    switch (tab) {
-      case 'Live': return 'Live Media';
-      case 'In Draft': return 'In Draft Media';
-      case 'Admin Review': return 'Admin Review';
-      case 'Delist': return 'Delisted Media';
-      case 'Rejected': return 'Rejected Media';
-      case 'All': return 'All Media';
-      default: return tab;
-    }
-  };
+  const { Icon, color } = tabStyles[tab] || tabStyles.All;
 
   return (
     <button
-      className={cn('tab-card', isActive && 'active')}
+      type="button"
+      aria-pressed={isActive}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl border p-3 text-left sm:p-4',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C64091]',
+        isActive ? 'border-[#C64091] bg-[#FEF7FC]' : 'border-[#E2E8F0] bg-white hover:border-[#C64091]'
+      )}
       onClick={onClick}
       data-testid={`tab-card-${tab.toLowerCase().replace(' ', '-')}`}
     >
-      <div
-        className="tab-card-icon rounded-xl flex items-center justify-center"
-        style={{ backgroundColor: `${iconColor}15` }}
+      <span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg sm:h-11 sm:w-11"
+        style={{ backgroundColor: `${color}14` }}
       >
-        <Icon
-          className="w-7 h-7"
-          style={{ color: iconColor }}
-        />
-      </div>
-      <span className="tab-card-count">{count}</span>
-      <span className="tab-card-label">{getLabel()}</span>
-      <Button
-        variant="outlined"
-        size="small"
-        className="tab-card-btn"
-        sx={{
-          border: '1px solid',
-          borderRadius: 2,
-          textTransform: 'none',
-          color: isActive ? '#fff' : '#C83184',
-          borderColor: '#C83184',
-          backgroundColor: isActive ? '#C83184' : 'transparent',
-          '&:hover': {
-            backgroundColor: isActive ? '#a9276d' : 'rgba(200, 49, 132, 0.04)',
-            borderColor: '#C83184',
-          },
-          mt: 2,
-          fontWeight: 600,
-        }}
-      >
-        Tap to View
-      </Button>
+        <Icon className="h-5 w-5" style={{ color }} />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[22px] font-bold leading-7 text-[#0F172A]">{count}</span>
+        <span className={cn('block text-[13px] leading-[18px]', isActive ? 'font-semibold text-[#A03375]' : 'font-medium text-[#334155]')}>
+          {/* The short name fits on one line at every size. */}
+          {tab === 'All' ? getTabLabel(tab, isMedia) : tabName(tab)}
+        </span>
+      </span>
     </button>
   );
 };

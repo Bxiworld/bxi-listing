@@ -18,13 +18,30 @@ import {
   ArrowLeft,
   ArrowRight,
   Save,
-  CheckCircle2,
+  Check,
   Info,
   X,
   CloudUpload,
   ImageIcon,
   Trash2,
   Tag,
+  CalendarDays,
+  FileText,
+  IndianRupee,
+  Layers,
+  MapPin,
+  Plane,
+  Plus,
+  ReceiptText,
+  Shapes,
+  Sparkles,
+  PackageOpen,
+  Scale,
+  ShieldCheck,
+  RefreshCw,
+  LayoutGrid,
+  PenLine,
+  Ruler,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -37,7 +54,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import { productApi } from "../../utils/api";
@@ -67,11 +83,11 @@ import {
   getCitiesForState,
 } from "../../utils/stateCityOptions";
 import { resolveLocationFromPincode } from "../../utils/pincodeLookup";
+import { shrinkPhoto } from "../../utils/shrinkPhoto";
 import {
   supportsBulkUpload,
   downloadBulkUploadTemplate,
 } from "../../utils/excelTemplates";
-import { Divider } from "@mui/material";
 import { InfoIcon } from "lucide-react";
 import bxitoken from "../../assets/bxi-token.svg";
 import {
@@ -79,8 +95,24 @@ import {
   getVoucherJourneyLabel,
   VOUCHER_JOURNEY_TYPE,
 } from "../../utils/voucherType";
+import {
+  ChoiceChip,
+  DASHED_BUTTON,
+  ERROR_BOX,
+  FieldNote,
+  FormActionBar,
+  FormCard,
+  FormGroup,
+  InfoTip,
+  OptionalTag,
+  OUTLINE_BUTTON,
+  PRIMARY_BUTTON,
+  SavedRow,
+} from "../../components/ListingFormParts";
+import { formatAmount, getListingCardPrice } from "../../utils/listingCardPrice";
+import ListingPreviewCard from "../../components/ListingPreviewCard";
+import { getStepCategoryName } from "../../components/ProductStepLayout";
 import { useScrollToTopOnStepEnter } from "../../hooks/useScrollToTopOnStepEnter";
-import CommaSeparator from "../../components/CommaSeprator";
 import {
   LISTING_GST_RATE_OPTIONS,
   LISTING_NON_ZERO_GST_RATE_OPTIONS,
@@ -246,53 +278,73 @@ const getStepName = (stepId, category) => {
   return "Product Information";
 };
 
-// Stepper Component – exported for use in voucher pages (HotelsProductInfo, VoucherTechInfo, VoucherGoLive, VoucherDesign)
+// Stepper Component – exported for use in voucher pages (HotelsProductInfo, VoucherTechInfo, VoucherDesign)
 export const Stepper = ({
   currentStep,
   completedSteps = [],
   category = "",
 }) => {
   return (
-    <div className="stepper vertical" data-testid="add-product-stepper">
-      {STEPS.map((step, index) => {
-        const isActive = currentStep === step.id;
-        const isCompleted =
-          completedSteps.includes(step.id) || currentStep > step.id;
-        const stepName = getStepName(step.id, category);
+    <div
+      className="rounded-2xl border border-[#E2E8F0] bg-white p-4 lg:p-5"
+      data-testid="add-product-stepper"
+    >
+      <p className="text-[13px] font-medium text-[#334155]">
+        Step {currentStep} of {STEPS.length}
+        <span className="font-semibold text-[#0F172A] lg:hidden">
+          {" "}· {getStepName(currentStep, category)}
+        </span>
+      </p>
+      {/* Bars on phones and tablets, a list beside the form on larger screens. */}
+      <ol className="mt-3 flex gap-1.5 lg:mt-4 lg:block">
+        {STEPS.map((step, index) => {
+          const isActive = currentStep === step.id;
+          const isCompleted =
+            completedSteps.includes(step.id) || currentStep > step.id;
 
-        return (
-          <div key={step.id} className="stepper-step">
-            <div className="stepper-step-row">
-              <div
-                className={cn(
-                  "stepper-circle",
-                  isActive && "active",
-                  isCompleted && "completed",
-                )}
-              >
-                {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : step.id}
-              </div>
+          return (
+            <li
+              key={step.id}
+              aria-current={isActive ? "step" : undefined}
+              className="relative flex-1 lg:flex lg:items-center lg:gap-3 lg:pb-6 lg:last:pb-0"
+            >
               <span
                 className={cn(
-                  "stepper-label",
-                  isActive && "active",
-                  isCompleted && "completed",
-                )}
-              >
-                {stepName}
-              </span>
-            </div>
-            {index < STEPS.length - 1 && (
-              <div
-                className={cn(
-                  "stepper-line-vertical",
-                  isCompleted && "completed",
+                  "block h-1.5 rounded-full lg:hidden",
+                  isActive || isCompleted ? "bg-[#C64091]" : "bg-[#E2E8F0]",
                 )}
               />
-            )}
-          </div>
-        );
-      })}
+              {index < STEPS.length - 1 && (
+                <span
+                  className={cn(
+                    "absolute bottom-0 left-[17px] top-9 hidden w-0.5 lg:block",
+                    isCompleted ? "bg-[#C64091]" : "bg-[#E2E8F0]",
+                  )}
+                />
+              )}
+              <span
+                className={cn(
+                  "hidden h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold lg:grid",
+                  isActive || isCompleted
+                    ? "border-[#C64091] bg-[#C64091] text-white"
+                    : "border-[#E2E8F0] bg-white text-[#334155]",
+                  isActive && "ring-4 ring-[#FCE7F3]",
+                )}
+              >
+                {isCompleted ? <Check className="h-4 w-4" strokeWidth={3} /> : step.id}
+              </span>
+              <span
+                className={cn(
+                  "sr-only text-sm lg:not-sr-only",
+                  isActive ? "font-semibold text-[#C64091]" : "font-medium text-[#0F172A]",
+                )}
+              >
+                {getStepName(step.id, category)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 };
@@ -300,7 +352,6 @@ export const Stepper = ({
 // General Information Step
 export const GeneralInformation = ({ category }) => {
   useScrollToTopOnStepEnter();
-  const [generalInfoOpen, setGeneralInfoOpen] = useState(false);
   const navigate = useNavigate();
   const { id } = useParams();
   const [pendingTextileGenderHydrate, setPendingTextileGenderHydrate] =
@@ -326,8 +377,11 @@ export const GeneralInformation = ({ category }) => {
   const voucherJourneyType = isVoucherCategory
     ? getVoucherJourneyTypeFromStorage()
     : null;
-  const isOfferSpecificVoucher =
-    voucherJourneyType === VOUCHER_JOURNEY_TYPE.OFFER_SPECIFIC;
+  const kindName = isVoucherCategory
+    ? "Voucher"
+    : isRealEstate
+      ? "Property"
+      : "Product";
   const nextStepPath = isVoucherCategory
     ? category === "hotelsVoucher"
       ? "hotelsproductinfo"
@@ -337,7 +391,7 @@ export const GeneralInformation = ({ category }) => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
     setValue,
     watch,
   } = useForm({
@@ -407,7 +461,9 @@ export const GeneralInformation = ({ category }) => {
           }
         }
         if (category === "realestate") {
-          setRealEstateDetails(normalizeRealEstateDetails(data.RealEstateDetails));
+          setRealEstateDetails(
+            normalizeRealEstateDetails(data.RealEstateDetails),
+          );
         }
       } catch {
         toast.error("Failed to load product details.");
@@ -449,15 +505,15 @@ export const GeneralInformation = ({ category }) => {
   const orderedGenderCategoryData =
     giConfig.hasGenderSelection && Array.isArray(genderCategoryData)
       ? [...genderCategoryData].sort((a, b) => {
-        const aLabel = String(a?.SubcategoryName || "").toLowerCase();
-        const bLabel = String(b?.SubcategoryName || "").toLowerCase();
-        const aIdx = textileGenderDisplayOrder.indexOf(aLabel);
-        const bIdx = textileGenderDisplayOrder.indexOf(bLabel);
-        const safeA = aIdx === -1 ? textileGenderDisplayOrder.length : aIdx;
-        const safeB = bIdx === -1 ? textileGenderDisplayOrder.length : bIdx;
-        if (safeA !== safeB) return safeA - safeB;
-        return aLabel.localeCompare(bLabel);
-      })
+          const aLabel = String(a?.SubcategoryName || "").toLowerCase();
+          const bLabel = String(b?.SubcategoryName || "").toLowerCase();
+          const aIdx = textileGenderDisplayOrder.indexOf(aLabel);
+          const bIdx = textileGenderDisplayOrder.indexOf(bLabel);
+          const safeA = aIdx === -1 ? textileGenderDisplayOrder.length : aIdx;
+          const safeB = bIdx === -1 ? textileGenderDisplayOrder.length : bIdx;
+          if (safeA !== safeB) return safeA - safeB;
+          return aLabel.localeCompare(bLabel);
+        })
       : genderCategoryData;
 
   useEffect(() => {
@@ -477,12 +533,12 @@ export const GeneralInformation = ({ category }) => {
         const curatedLabels =
           category === "hotelsVoucher"
             ? [
-              "Value Voucher",
-              "Gift Cards",
-              "Valid on All",
-              "Valid on Limited",
-              "Others",
-            ]
+                "Value Voucher",
+                "Gift Cards",
+                "Valid on All",
+                "Valid on Limited",
+                "Others",
+              ]
             : ["Value Voucher", "Gift Cards"];
         setGenderCategoryData([]);
         setSelectedGenderId(null);
@@ -819,209 +875,317 @@ export const GeneralInformation = ({ category }) => {
     }
   };
 
+  const hasCategoryCard = category !== "airlineVoucher";
+  const stillNeeded = [
+    hasCategoryCard && !watch("subcategory") && "a subcategory",
+    !watch("productName")?.trim() && "a name",
+    giConfig.hasSubtitle && !watch("productSubtitle")?.trim() && "a subtitle",
+    !watch("description")?.trim() && "a description",
+  ].filter(Boolean);
+
   return (
-    <div
-      className="min-h-screen bg-[#F8F9FA] py-8"
-      data-testid="general-info-page"
-    >
+    <div className="min-h-screen py-4" data-testid="general-info-page">
       <div className="form-container">
         <div className="stepper-layout">
           <aside className="stepper-rail">
             <Stepper currentStep={1} category={category} />
+            <ListingPreviewCard
+              category={category}
+              name={watchedProductName}
+              subtitle={watchedProductSubtitle}
+              subcategory={
+                subcategoryOptions.find((o) => o.value === selectedSubcategory)
+                  ?.label
+              }
+            />
           </aside>
 
           <main className="stepper-content">
-            <div className="form-section">
-              <h2 className="form-section-title">
-                General Information - {categoryLabel}
-                <TooltipProvider>
-                  <Tooltip open={generalInfoOpen} onOpenChange={setGeneralInfoOpen}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => setGeneralInfoOpen((open) => !open)}
-                        className="ml-2 inline-flex text-[#6B7A99] hover:text-[#C64091]"
-                        aria-label="More about General Information"
-                        aria-expanded={generalInfoOpen}
-                      >
-                        <InfoIcon className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="w-48 text-white rounded-md padding-1">
-                      <p>
-                        General Information refers to broad and fundamental
-                        knowledge or facts about a particular Product OR
-                        Vouchers.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="font-[Inter] text-xl font-bold tracking-[-0.01em] text-[#0F172A]">
+                General Information - {getStepCategoryName(category)}{" "}
+                <InfoTip label="More about General Information">
+                  General Information refers to broad and fundamental knowledge
+                  or facts about a particular Product OR Vouchers.
+                </InfoTip>
               </h2>
+              {/* The stored choice belongs to a new voucher, not to one being edited. */}
+              {isVoucherCategory && !id && (
+                <span
+                  data-testid="voucher-type"
+                  className="rounded-md bg-[#FCE7F3] px-2 text-xs font-semibold leading-6 text-[#A03375]"
+                >
+                  {getVoucherJourneyLabel(voucherJourneyType)}
+                </span>
+              )}
+            </div>
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                {/* Subcategory */}
-                <div className="space-y-2">
-                  {giConfig.hasGenderSelection &&
-                    genderCategoryData.length > 0 && (
-                      <div className="space-y-4">
-                        <Label>
-                          Gender (Textile){" "}
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="grid grid-cols-[minmax(0,1fr)] gap-4"
+            >
+              {hasCategoryCard && (
+                <FormCard
+                  icon={LayoutGrid}
+                  title="Category"
+                  desc={`Helps buyers find your ${kindName.toLowerCase()}.`}
+                >
+                  {/* Subcategory */}
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                    {giConfig.hasGenderSelection &&
+                      genderCategoryData.length > 0 && (
+                        <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2">
+                          <Label>
+                            Gender (Textile){" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <input
+                            type="hidden"
+                            {...register("gender", {
+                              required: valSchema?.gender?.required
+                                ? "Please select gender"
+                                : false,
+                            })}
+                          />
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+                            {orderedGenderCategoryData.map((item) => {
+                              const rawLabel =
+                                item?.SubcategoryName || "Unisex";
+                              const normalizedLabelMap = {
+                                kids: "Kids",
+                                female: "Female",
+                                male: "Male",
+                                unisex: "Unisex",
+                                others: "Others",
+                              };
+                              const label =
+                                normalizedLabelMap[
+                                  String(rawLabel).toLowerCase()
+                                ] ||
+                                String(rawLabel).charAt(0).toUpperCase() +
+                                  String(rawLabel).slice(1).toLowerCase();
+                              const isActive = selectedGenderId === item?._id;
+                              return (
+                                <Button
+                                  key={item?._id || label}
+                                  type="button"
+                                  variant="outline"
+                                  className={cn(
+                                    "h-11 justify-center rounded-lg shadow-none hover:border-[#C64091] hover:bg-white",
+                                    isActive
+                                      ? "border-[#C64091] bg-[#FCE7F3] text-[#C64091]"
+                                      : "",
+                                  )}
+                                  onClick={() =>
+                                    handleTextileGenderSelect(item)
+                                  }
+                                  data-testid={`textile-gender-${String(label).toLowerCase()}`}
+                                >
+                                  {label}
+                                </Button>
+                              );
+                            })}
+                          </div>
+                          {errors.gender && (
+                            <p className="text-sm text-red-500">
+                              {errors.gender.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                    <input
+                      type="hidden"
+                      {...register(
+                        "subcategory",
+                        (() => {
+                          const p = valSchema?.subcategory;
+                          if (!p)
+                            return { required: "Subcategory is required" };
+                          return {
+                            required: p.required
+                              ? "Please select a subcategory"
+                              : false,
+                          };
+                        })(),
+                      )}
+                    />
+                    {category !== "airlineVoucher" && (
+                      <>
+                        <Label htmlFor="subcategory">
+                          {isVoucherCategory
+                            ? "Voucher Subcategory"
+                            : isRealEstate
+                              ? "Property Subcategory"
+                              : "Subcategory"}{" "}
                           <span className="text-red-500">*</span>
                         </Label>
-                        <input
-                          type="hidden"
-                          {...register("gender", {
-                            required: valSchema?.gender?.required
-                              ? "Please select gender"
-                              : false,
-                          })}
-                        />
-                        <div className="grid grid-cols-5 gap-3 mb-6">
-                          {orderedGenderCategoryData.map((item) => {
-                            const rawLabel = item?.SubcategoryName || "Unisex";
-                            const normalizedLabelMap = {
-                              kids: "Kids",
-                              female: "Female",
-                              male: "Male",
-                              unisex: "Unisex",
-                              others: "Others",
-                            };
-                            const label =
-                              normalizedLabelMap[
-                              String(rawLabel).toLowerCase()
-                              ] ||
-                              String(rawLabel).charAt(0).toUpperCase() +
-                              String(rawLabel).slice(1).toLowerCase();
-                            const isActive = selectedGenderId === item?._id;
-                            return (
-                              <Button
-                                key={item?._id || label}
-                                type="button"
-                                variant="outline"
-                                className={cn(
-                                  "justify-center",
-                                  isActive
-                                    ? "border-[#C64091] bg-[#FCE7F3] text-[#C64091]"
-                                    : "",
-                                )}
-                                onClick={() => handleTextileGenderSelect(item)}
-                                data-testid={`textile-gender-${String(label).toLowerCase()}`}
-                              >
-                                {label}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                        {errors.gender && (
+                        <Select
+                          value={selectedSubcategory || ""}
+                          onValueChange={(value) => {
+                            setValue("subcategory", value, {
+                              shouldValidate: true,
+                            });
+                            if (isRealEstate) {
+                              const nextLabel =
+                                subcategoryOptions.find(
+                                  (option) => option.value === value,
+                                )?.label || "";
+                              const allowed = subtypesForListing(nextLabel);
+                              const nextKind =
+                                classifyRealEstateListing(nextLabel);
+                              setRealEstateDetails((prev) => ({
+                                ...prev,
+                                propertySubtype: allowed.includes(
+                                  prev.propertySubtype,
+                                )
+                                  ? prev.propertySubtype
+                                  : "",
+                                bhk: nextKind.isResidential ? prev.bhk : "",
+                              }));
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id="subcategory"
+                            data-testid="select-subcategory"
+                          >
+                            <SelectValue
+                              placeholder={
+                                subcategoriesLoading
+                                  ? "Loading subcategories..."
+                                  : isRealEstate
+                                    ? "Select property subcategory"
+                                    : "Select subcategory"
+                              }
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {subcategoryOptions.length > 0 ? (
+                              subcategoryOptions.map((option) => (
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                >
+                                  {option.label}
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="__no_subcategory__" disabled>
+                                No subcategories found
+                              </SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        {errors.subcategory && (
                           <p className="text-sm text-red-500">
-                            {errors.gender.message}
+                            {errors.subcategory.message}
                           </p>
                         )}
-                      </div>
+                      </>
                     )}
-
-                  <input
-                    type="hidden"
-                    {...register(
-                      "subcategory",
-                      (() => {
-                        const p = valSchema?.subcategory;
-                        if (!p) return { required: "Subcategory is required" };
-                        return {
-                          required: p.required
-                            ? "Please select a subcategory"
-                            : false,
-                        };
-                      })(),
-                    )}
-                  />
-                  {category !== "airlineVoucher" && (
-                    <>
-                      <Label htmlFor="subcategory">
-                        {isVoucherCategory
-                          ? "Voucher Subcategory"
-                          : isRealEstate
-                            ? "Property Subcategory"
-                            : "Subcategory"}{" "}
+                  </div>
+                  {isRealEstate && (
+                    <RealEstateGeneralFields
+                      subcategoryLabel={
+                        subcategoryOptions.find(
+                          (option) => option.value === selectedSubcategory,
+                        )?.label || ""
+                      }
+                      details={realEstateDetails}
+                      onChange={setRealEstateDetails}
+                    />
+                  )}
+                  {/* Mobility: Registration process radio */}
+                  {giConfig.hasRadioButtons && !isVoucherCategory && (
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                      <Label>
+                        {giConfig.radioButtonLabel}{" "}
                         <span className="text-red-500">*</span>
                       </Label>
-                      <Select
-                        value={selectedSubcategory || ""}
-                        onValueChange={(value) => {
-                          setValue("subcategory", value, {
-                            shouldValidate: true,
-                          });
-                          if (isRealEstate) {
-                            const nextLabel =
-                              subcategoryOptions.find(
-                                (option) => option.value === value,
-                              )?.label || "";
-                            const allowed = subtypesForListing(nextLabel);
-                            const nextKind = classifyRealEstateListing(nextLabel);
-                            setRealEstateDetails((prev) => ({
-                              ...prev,
-                              propertySubtype: allowed.includes(
-                                prev.propertySubtype,
-                              )
-                                ? prev.propertySubtype
-                                : "",
-                              bhk: nextKind.isResidential ? prev.bhk : "",
-                            }));
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          id="subcategory"
-                          data-testid="select-subcategory"
-                        >
-                          <SelectValue
-                            placeholder={
-                              subcategoriesLoading
-                                ? "Loading subcategories..."
-                                : isRealEstate
-                                  ? "Select property subcategory"
-                                  : "Select subcategory"
+                      <div className="flex gap-2">
+                        {["Yes", "No"].map((answer) => (
+                          <ChoiceChip
+                            key={answer}
+                            selected={
+                              watch(giConfig.radioButtonField) === answer
                             }
-                          />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {subcategoryOptions.length > 0 ? (
-                            subcategoryOptions.map((option) => (
-                              <SelectItem
-                                key={option.value}
-                                value={option.value}
-                              >
-                                {option.label}
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem value="__no_subcategory__" disabled>
-                              No subcategories found
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      {errors.subcategory && (
+                            onClick={() =>
+                              setValue(giConfig.radioButtonField, answer, {
+                                shouldValidate: true,
+                              })
+                            }
+                          >
+                            {answer}
+                          </ChoiceChip>
+                        ))}
+                      </div>
+                      <input
+                        type="hidden"
+                        {...register(giConfig.radioButtonField, {
+                          required: valSchema?.hasRegistrationProcess?.required
+                            ? "Please select an option"
+                            : false,
+                        })}
+                      />
+                      {errors[giConfig.radioButtonField] && (
                         <p className="text-sm text-red-500">
-                          {errors.subcategory.message}
+                          {errors[giConfig.radioButtonField].message}
                         </p>
                       )}
-                    </>
+                    </div>
                   )}
-                </div>
-                {isRealEstate && (
-                  <RealEstateGeneralFields
-                    subcategoryLabel={
-                      subcategoryOptions.find(
-                        (option) => option.value === selectedSubcategory,
-                      )?.label || ""
-                    }
-                    details={realEstateDetails}
-                    onChange={setRealEstateDetails}
-                  />
-                )}
+
+                  {/* Hotels: Star rating – validation from schema when HotelStars required */}
+                  {giConfig.hasStarRating && (
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                      <Label>
+                        {giConfig.starRatingLabel}{" "}
+                        <span className="text-red-500">*</span>
+                      </Label>
+                      <input
+                        type="hidden"
+                        {...register(giConfig.starRatingField, {
+                          required: valSchema?.HotelStars?.required
+                            ? "Please select hotel star rating"
+                            : false,
+                        })}
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <ChoiceChip
+                            key={n}
+                            selected={
+                              (watch(giConfig.starRatingField) || "5") ===
+                              String(n)
+                            }
+                            onClick={() =>
+                              setValue(giConfig.starRatingField, String(n), {
+                                shouldValidate: true,
+                              })
+                            }
+                          >
+                            {n} Star{n > 1 ? "s" : ""}
+                          </ChoiceChip>
+                        ))}
+                      </div>
+                      {errors[giConfig.starRatingField] && (
+                        <p className="text-sm text-red-500">
+                          {errors[giConfig.starRatingField].message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </FormCard>
+              )}
+
+              <FormCard
+                icon={PenLine}
+                title="Name and description"
+                desc={`The first things buyers read about your ${kindName.toLowerCase()}.`}
+              >
                 {/* Product Name – validation from getValidationSchema (bxi parity) */}
-                <div className="space-y-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   <Label htmlFor="productName">
                     {isVoucherCategory
                       ? "Voucher Name"
@@ -1043,21 +1207,22 @@ export const GeneralInformation = ({ category }) => {
                       "productName",
                       (() => {
                         const p = valSchema?.productname;
-                        if (!p) return { required: "Product name is required" };
+                        if (!p)
+                          return { required: `${kindName} name is required` };
                         const r = {};
                         if (p.required)
                           r.required = p.min
-                            ? `Product name must be at least ${p.min} characters`
-                            : "Product name is required";
+                            ? `${kindName} name must be at least ${p.min} characters`
+                            : `${kindName} name is required`;
                         if (p.min)
                           r.minLength = {
                             value: p.min,
-                            message: `Product name must be at least ${p.min} characters`,
+                            message: `${kindName} name must be at least ${p.min} characters`,
                           };
                         if (p.max)
                           r.maxLength = {
                             value: p.max,
-                            message: `Product name must be at most ${p.max} characters`,
+                            message: `${kindName} name must be at most ${p.max} characters`,
                           };
                         return r;
                       })(),
@@ -1065,21 +1230,17 @@ export const GeneralInformation = ({ category }) => {
                     className={errors.productName ? "border-red-500" : ""}
                     data-testid="input-product-name"
                   />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.productName && (
-                      <p className="text-sm text-red-500">
-                        {errors.productName.message}
-                      </p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">
-                      {countLetters(watchedProductName)} / 50
-                    </p>
-                  </div>
+                  <FieldNote
+                    error={errors.productName}
+                    min={valSchema?.productname?.min}
+                    count={countLetters(watchedProductName)}
+                    max={50}
+                  />
                 </div>
 
                 {/* Subtitle – shown when config.hasSubtitle; validation from getValidationSchema */}
                 {giConfig.hasSubtitle && (
-                  <div className={cn("space-y-2", !isRealEstate && "mt-4")}>
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                     <Label htmlFor="productSubtitle">
                       {isVoucherCategory
                         ? "Voucher Subtitle"
@@ -1103,58 +1264,50 @@ export const GeneralInformation = ({ category }) => {
                           const p = valSchema?.productsubtitle;
                           if (!p)
                             return {
-                              required: "Product subtitle is required",
+                              required: `${kindName} subtitle is required`,
                               minLength: 10,
                               maxLength: 75,
                             };
                           const r = {};
                           if (p.required)
                             r.required = p.min
-                              ? `Product subtitle must be at least ${p.min} characters`
-                              : "Product subtitle is required";
+                              ? `${kindName} subtitle must be at least ${p.min} characters`
+                              : `${kindName} subtitle is required`;
                           if (p.min)
                             r.minLength = {
                               value: p.min,
-                              message: `Product subtitle must be at least ${p.min} characters`,
+                              message: `${kindName} subtitle must be at least ${p.min} characters`,
                             };
                           if (p.max)
                             r.maxLength = {
                               value: p.max,
-                              message: `Product subtitle must be at most ${p.max} characters`,
+                              message: `${kindName} subtitle must be at most ${p.max} characters`,
                             };
                           return r;
                         })(),
                       )}
                       className={errors.productSubtitle ? "border-red-500" : ""}
                     />
-                    <div className="flex items-center justify-between mt-1">
-                      {errors.productSubtitle && (
-                        <p className="text-sm text-red-500">
-                          {errors.productSubtitle.message}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-500 ml-auto">
-                        {countLetters(watchedProductSubtitle)} / 75
-                      </p>
-                    </div>
+                    <FieldNote
+                      error={errors.productSubtitle}
+                      min={valSchema?.productsubtitle?.min}
+                      count={countLetters(watchedProductSubtitle)}
+                      max={75}
+                    />
                   </div>
                 )}
 
                 {/* Listing Type – only for product categories */}
 
                 {/* Description – validation from getValidationSchema (bxi productdescription min/max) */}
-                <div className="space-y-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   <Label htmlFor="description">
                     {isVoucherCategory ? "Voucher Description" : "Description"}{" "}
                     <span className="text-red-500">*</span>
                   </Label>
                   <Textarea
                     id="description"
-                    placeholder={
-                      isRealEstate
-                        ? "Describe your property..."
-                        : "Describe your product..."
-                    }
+                    placeholder={`Describe your ${kindName.toLowerCase()}...`}
                     rows={5}
                     {...register(
                       "description",
@@ -1190,138 +1343,47 @@ export const GeneralInformation = ({ category }) => {
                     className={errors.description ? "border-red-500" : ""}
                     data-testid="input-description"
                   />
-                  <div className="flex items-center justify-between mt-1">
-                    {errors.description && (
-                      <p className="text-sm text-red-500">
-                        {errors.description.message}
-                      </p>
-                    )}
-                    <p className="text-xs text-gray-500 ml-auto">
-                      {countLetters(watchedDescription)} / 1000
-                    </p>
-                  </div>
+                  <FieldNote
+                    error={errors.description}
+                    min={valSchema?.productdescription?.min}
+                    count={countLetters(watchedDescription)}
+                    max={1000}
+                  />
                 </div>
+              </FormCard>
 
-                {/* Mobility: Registration process radio */}
-                {giConfig.hasRadioButtons && !isVoucherCategory && (
-                  <div className="space-y-2">
-                    <Label>
-                      {giConfig.radioButtonLabel}{" "}
-                      <span className="text-red-500">*</span>
-                    </Label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          value="Yes"
-                          {...register(giConfig.radioButtonField, {
-                            required: valSchema?.hasRegistrationProcess
-                              ?.required
-                              ? "Please select an option"
-                              : false,
-                          })}
-                          className="text-[#C64091]"
-                        />
-                        <span>Yes</span>
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          value="No"
-                          {...register(giConfig.radioButtonField, {
-                            required: valSchema?.hasRegistrationProcess
-                              ?.required
-                              ? "Please select an option"
-                              : false,
-                          })}
-                          className="text-[#C64091]"
-                        />
-                        <span>No</span>
-                      </label>
-                    </div>
-                    {errors[giConfig.radioButtonField] && (
-                      <p className="text-sm text-red-500">
-                        {errors[giConfig.radioButtonField].message}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Hotels: Star rating – validation from schema when HotelStars required */}
-                {giConfig.hasStarRating && (
-                  <div className="space-y-2">
-                    <Label>
-                      {giConfig.starRatingLabel}{" "}
-                      <span className="text-red-500">*</span>
-                    </Label>
-                    <input
-                      type="hidden"
-                      {...register(giConfig.starRatingField, {
-                        required: valSchema?.HotelStars?.required
-                          ? "Please select hotel star rating"
-                          : false,
-                      })}
-                    />
-                    <Select
-                      value={watch(giConfig.starRatingField) || "5"}
-                      onValueChange={(value) =>
-                        setValue(giConfig.starRatingField, value, {
-                          shouldValidate: true,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select rating" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n} Star{n > 1 ? "s" : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors[giConfig.starRatingField] && (
-                      <p className="text-sm text-red-500">
-                        {errors[giConfig.starRatingField].message}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex flex-col gap-3 pt-6 sm:flex-row sm:justify-between">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      navigate(
-                        category === "eeVoucher" ? "/eephysical" : "/sellerhub",
-                      )
-                    }
-                    className="w-full sm:w-auto"
-                    data-testid="btn-back"
-                  >
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Back to Seller Hub
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={
-                      isSubmitting ||
-                      !watch("productName") ||
-                      !watch("description") ||
-                      (category !== "airlineVoucher" && !watch("subcategory"))
-                    }
-                    className="w-full bg-[#C64091] hover:bg-[#A03375] sm:w-auto"
-                    data-testid="btn-save-next"
-                  >
-                    {isSubmitting ? "Saving..." : "Save & Next"}
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
-              </form>
-            </div>
+              <FormActionBar stillNeeded={stillNeeded}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    navigate(
+                      category === "eeVoucher" ? "/eephysical" : "/sellerhub",
+                    )
+                  }
+                  className={cn(OUTLINE_BUTTON, "px-3 sm:px-5")}
+                  aria-label="Back to Seller Hub"
+                  data-testid="btn-back"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  <span>
+                    Back<span className="hidden sm:inline"> to Seller Hub</span>
+                  </span>
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || stillNeeded.length > 0}
+                  className={cn(
+                    PRIMARY_BUTTON,
+                    "flex-1 px-3 sm:min-w-[180px] sm:flex-none sm:px-6",
+                  )}
+                  data-testid="btn-save-next"
+                >
+                  {isSubmitting ? "Saving..." : "Save & Next"}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </FormActionBar>
+            </form>
           </main>
         </div>
       </div>
@@ -1495,6 +1557,22 @@ export const ProductInfo = ({ category }) => {
 
   // Variation edit state
   const [editVariationIndex, setEditVariationIndex] = useState(null);
+  // The variant and cost forms fold away once something is saved.
+  const [addingVariant, setAddingVariant] = useState(false);
+  const [addingCost, setAddingCost] = useState(false);
+  const variantFormRef = useRef(null);
+  const variantFormOpen =
+    addingVariant ||
+    editVariationIndex !== null ||
+    productsVariations.length === 0;
+  useEffect(() => {
+    if (addingVariant || editVariationIndex !== null) {
+      variantFormRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "smooth",
+      });
+    }
+  }, [addingVariant, editVariationIndex]);
 
   // Tags (voucher categories)
   const [tags, setTags] = useState([]);
@@ -1636,17 +1714,6 @@ export const ProductInfo = ({ category }) => {
   const hasHsn = piConfig.commonFields?.includes?.("hsn") ?? true;
 
   const hasSampleCheckbox = !isVoucherCategory && !isRealEstate;
-  const showSizeColumn =
-    (!isVoucherCategory || hasSizeOptions) &&
-    productsVariations.some((variation) =>
-      Boolean(formatVariationSize(variation)?.trim()),
-    );
-  const showSamplePriceColumn =
-    hasSampleCheckbox &&
-    productsVariations.some((variation) => Boolean(variation?.SamplePrice));
-  const showSampleQtyColumn =
-    hasSampleCheckbox &&
-    productsVariations.some((variation) => Boolean(variation?.SampleQty));
   const hasGenderInProductInfo = isVoucherCategory
     ? voucherPiConfig?.hasGender || false
     : ["lifestyle", "others", "lifestyleVoucher"].includes(category);
@@ -1848,6 +1915,7 @@ export const ProductInfo = ({ category }) => {
       toast.success("Additional cost added");
     }
     setOtherCostForm({ ...emptyOtherCostForm });
+    setAddingCost(false);
   };
 
   const handleEditOtherCost = (idx) => {
@@ -1876,11 +1944,16 @@ export const ProductInfo = ({ category }) => {
 
   const handleAddVariation = () => {
     const d = getValues();
-    if (isRealEstate && editVariationIndex === null && productsVariations.length >= 1) {
+    if (
+      isRealEstate &&
+      editVariationIndex === null &&
+      productsVariations.length >= 1
+    ) {
       toast.error("A property listing uses one price row");
       return;
     }
-    const price = Number.parseFloat(String(d.price || 0).replace(/,/g, "")) || 0;
+    const price =
+      Number.parseFloat(String(d.price || 0).replace(/,/g, "")) || 0;
     const discountedPrice = shouldUseDiscountedPrice
       ? Number.parseFloat(String(d.discountedPrice || 0).replace(/,/g, "")) || 0
       : price;
@@ -2034,7 +2107,9 @@ export const ProductInfo = ({ category }) => {
     }
 
     const wantsSample = !!d.isSample;
-    const sampleQty = wantsSample ? Number.parseInt(d.sampleAvailability, 10) : 0;
+    const sampleQty = wantsSample
+      ? Number.parseInt(d.sampleAvailability, 10)
+      : 0;
     const samplePrice = wantsSample
       ? Number.parseFloat(String(d.priceOfSample || 0).replace(/,/g, ""))
       : 0;
@@ -2101,8 +2176,8 @@ export const ProductInfo = ({ category }) => {
         (category !== "eeVoucher" ||
           (typeof localStorage !== "undefined" &&
             localStorage.getItem("eevoucherdata") === "event")) && {
-        DateOfTheEvent: d.dateOfEvent || "",
-      }),
+          DateOfTheEvent: d.dateOfEvent || "",
+        }),
     };
     if (editVariationIndex !== null) {
       setProductsVariations((prev) => {
@@ -2119,9 +2194,11 @@ export const ProductInfo = ({ category }) => {
       });
       setEditVariationIndex(null);
       toast.success("Variation updated");
+      setAddingVariant(false);
     } else {
       setProductsVariations((prev) => [...prev, variation]);
       toast.success("Variation added");
+      setAddingVariant(false);
     }
     // Size requirement is satisfied once at least one variation exists.
     clearErrors(["selectedSize", ...VARIATION_DRAFT_FIELDS]);
@@ -2226,8 +2303,8 @@ export const ProductInfo = ({ category }) => {
       isDimensionSelectionLocked && currentLockedSize
         ? currentLockedSize
         : inferSelectedSizeFromVariation(row, effectiveSizeOptions) ||
-        row.ProductSize ||
-        "";
+          row.ProductSize ||
+          "";
     setValue("selectedSize", derivedSelectedSize);
 
     setValue("length", row.Length ?? "");
@@ -2255,7 +2332,8 @@ export const ProductInfo = ({ category }) => {
         "Shoes Size",
       ].includes(derivedSelectedSize)
     ) {
-      const sizeField = derivedSelectedSize === "Volume" ? "volume" : "sizeValue";
+      const sizeField =
+        derivedSelectedSize === "Volume" ? "volume" : "sizeValue";
       // For non-L/W/H/Weight dimensions (e.g. GSM, Battery Capacity), populate sizeValue
       // from ProductSize by stripping the unit suffix if present.
       const rawPs = String(row.ProductSize || "").trim();
@@ -2461,7 +2539,9 @@ export const ProductInfo = ({ category }) => {
 
         // Sync local states
         if (data.RealEstateDetails) {
-          setRealEstateDetails(normalizeRealEstateDetails(data.RealEstateDetails));
+          setRealEstateDetails(
+            normalizeRealEstateDetails(data.RealEstateDetails),
+          );
         }
         if (data.ProductFeatures && Array.isArray(data.ProductFeatures)) {
           setFeatureList(data.ProductFeatures);
@@ -2494,14 +2574,20 @@ export const ProductInfo = ({ category }) => {
           const savedManufacturingDate = new Date(data.ManufacturingDate);
           setManufacturingDate(savedManufacturingDate);
           if (manufacturingDateInputRef.current) {
-            manufacturingDateInputRef.current.value = format(savedManufacturingDate, "yyyy-MM-dd");
+            manufacturingDateInputRef.current.value = format(
+              savedManufacturingDate,
+              "yyyy-MM-dd",
+            );
           }
         }
         if (data.ExpiryDate) {
           const savedExpiryDate = new Date(data.ExpiryDate);
           setExpiryDate(savedExpiryDate);
           if (expiryDateInputRef.current) {
-            expiryDateInputRef.current.value = format(savedExpiryDate, "yyyy-MM-dd");
+            expiryDateInputRef.current.value = format(
+              savedExpiryDate,
+              "yyyy-MM-dd",
+            );
           }
           setHasExpiryDate(true);
         }
@@ -2681,10 +2767,20 @@ export const ProductInfo = ({ category }) => {
       return;
     }
     if (productsVariations.length === 0) {
-      toast.error('Please add at least one variation using "Proceed to Add"');
+      toast.error(
+        isRealEstate
+          ? 'Please save the price using "Save price"'
+          : 'Please add at least one variation using "Add this variant"',
+      );
       return;
     }
-    if (hasHsn && !(isRealEstate && productsVariations.every((row) => !String(row?.HSN || "").trim()))) {
+    if (
+      hasHsn &&
+      !(
+        isRealEstate &&
+        productsVariations.every((row) => !String(row?.HSN || "").trim())
+      )
+    ) {
       const sharedCheck = validateVariantsShareSameHsn(productsVariations);
       if (!sharedCheck.ok) {
         toast.error(sharedCheck.message);
@@ -2817,10 +2913,10 @@ export const ProductInfo = ({ category }) => {
           data.productForm && { ProductForm: data.productForm }),
         ...(category === "mobility" &&
           productData?.HasRegistrationProcess === "Yes" && {
-          RegistrationDetails: data.registrationDetails || "",
-          InsuranceDetails: data.insuranceDetails || "",
-          TaxesDetails: data.taxesDetails || "",
-        }),
+            RegistrationDetails: data.registrationDetails || "",
+            InsuranceDetails: data.insuranceDetails || "",
+            TaxesDetails: data.taxesDetails || "",
+          }),
       };
 
       if (isVoucherCategory) {
@@ -2837,12 +2933,59 @@ export const ProductInfo = ({ category }) => {
       void navigate(`/${category}/${nextPath}/${id}`);
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, error?.message || "Failed to save. Please try again."),
+        getApiErrorMessage(
+          error,
+          error?.message || "Failed to save. Please try again.",
+        ),
       );
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const toDraftAmount = (value) =>
+    Number.parseFloat(String(value || "").replace(/,/g, "")) || 0;
+  const draftMrp = toDraftAmount(watch("price"));
+  const draftOffer = shouldUseDiscountedPrice
+    ? toDraftAmount(watch("discountedPrice"))
+    : 0;
+  const draftDiscount = Math.round(((draftMrp - draftOffer) / draftMrp) * 100);
+  const discountNote =
+    !shouldUseDiscountedPrice || !draftMrp || !draftOffer
+      ? null
+      : draftOffer > draftMrp
+        ? { bad: true, text: "This price cannot be more than the first one." }
+        : draftDiscount > 0
+          ? { text: `Buyers will see ${draftDiscount}% off` }
+          : null;
+
+  const missingFeatures = hasFeatures
+    ? PRODUCT_FEATURE_MIN - featureList.length
+    : 0;
+  const stillNeeded = [
+    productsVariations.length === 0 &&
+      (isRealEstate ? "the price" : "a variant"),
+    hasLocationDetails &&
+      !/^\d{6}$/.test(String(locationDetails.pincode ?? "").trim()) &&
+      "pincode",
+    category === "mobility" &&
+      productData?.HasRegistrationProcess === "Yes" &&
+      !["registrationDetails", "insuranceDetails", "taxesDetails"].every((f) =>
+        watch(f)?.trim(),
+      ) &&
+      "registration details",
+    hasManufacturingDates &&
+      currentDateReqs.manufacturing === "mandatory" &&
+      !manufacturingDate &&
+      "manufacturing date",
+    hasManufacturingDates &&
+      (category === "fmcg" || hasExpiryDate) &&
+      !expiryDate &&
+      "expiry date",
+    missingFeatures > 0 &&
+      `${missingFeatures} feature${missingFeatures > 1 ? "s" : ""}`,
+    isVoucherCategory && tags.length < 1 && "a tag",
+  ].filter(Boolean);
 
   return (
     <div
@@ -2853,35 +2996,50 @@ export const ProductInfo = ({ category }) => {
         <div className="stepper-layout">
           <aside className="stepper-rail">
             <Stepper currentStep={2} category={category} completedSteps={[1]} />
+            <ListingPreviewCard
+              category={category}
+              name={productData?.ProductName}
+              subtitle={productData?.ProductSubtitle}
+              subcategory={productData?.ProductSubCategoryName}
+              photo={
+                productData?.ProductImages?.[0]?.url ||
+                productData?.VoucherImages?.[0]?.url
+              }
+              pricing={getListingCardPrice({
+                ProductsVariantions:
+                  productsVariations.length > 0
+                    ? productsVariations
+                    : [{ PricePerUnit: draftMrp, DiscountedPrice: draftOffer }],
+              })}
+            />
           </aside>
 
           <main className="stepper-content">
-            <div className="form-section">
-              <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-lg font-semibold">
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <h2 className="font-[Inter] text-xl font-bold tracking-[-0.01em] text-[#0F172A]">
                   {isVoucherCategory
                     ? "Voucher Information"
                     : "Product Information"}{" "}
-                  -{" "}
-                  {category
-                    .replace(/voucher$/i, "")
-                    .charAt(0)
-                    .toUpperCase() + category.replace(/voucher$/i, "").slice(1)}
+                  - {getStepCategoryName(category)}
                 </h2>
                 <TooltipProvider>
-                  <Tooltip open={productInfoOpen} onOpenChange={setProductInfoOpen}>
+                  <Tooltip
+                    open={productInfoOpen}
+                    onOpenChange={setProductInfoOpen}
+                  >
                     <TooltipTrigger asChild>
                       <button
                         type="button"
                         onClick={() => setProductInfoOpen((open) => !open)}
-                        className="text-[#6B7A99] hover:text-[#C64091]"
+                        className="text-[#334155] hover:text-[#C64091]"
                         aria-label="More about Product Information"
                         aria-expanded={productInfoOpen}
                       >
                         <Info className="w-4 h-4" />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent className="w-48 text-white rounded-md padding-1">
+                    <TooltipContent className="w-56 rounded-lg px-3 py-2 text-white">
                       <p>
                         Product Information encompasses essential details and
                         specifications about a specific product/vouchers,
@@ -2934,7 +3092,7 @@ export const ProductInfo = ({ category }) => {
                   e.preventDefault();
                   void handleSaveAndNext();
                 }}
-                className="space-y-6"
+                className="grid grid-cols-[minmax(0,1fr)] gap-4"
               >
                 {isRealEstate && (
                   <RealEstateProductFields
@@ -2943,896 +3101,119 @@ export const ProductInfo = ({ category }) => {
                     onChange={setRealEstateDetails}
                   />
                 )}
-                {/* Gender selection – for textile */}
-                {hasGenderInProductInfo && (
-                  <div className="space-y-2">
-                    <Label>
-                      Gender (Which gender is your product designed for?)
-                    </Label>
-                    <div className="flex flex-wrap gap-2">
-                      {["Male", "Female", "Kids", "Unisex", "Other"].map(
-                        (g) => (
-                          <Button
-                            key={g}
-                            type="button"
-                            variant="outline"
-                            className={cn(
-                              watch("gender") === g &&
-                              "border-[#C64091] bg-[#FCE7F3] text-[#C64091]",
-                            )}
-                            onClick={() => setValue("gender", g)}
-                          >
-                            {g}
-                          </Button>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Dimensions/Description – as clickable cards */}
-                {hasSizeOptions && (
-                  <div className="space-y-2 mb-2">
-                    <Label>
-                      Select what best suits your{" "}
-                      {isVoucherCategory ? "voucher" : "product"}{" "}
-                      Dimensions/Description?
-                    </Label>
-                    <div className="flex flex-wrap gap-2">
-                      {effectiveSizeOptions.map((opt) => (
-                        <Button
-                          key={opt}
-                          type="button"
-                          variant="outline"
-                          disabled={isDimensionSelectionLocked}
-                          className={cn(
-                            selectedSize === opt &&
-                            "border-[#C64091] bg-[#FCE7F3] text-[#C64091]",
-                            isDimensionSelectionLocked &&
-                            "opacity-50 cursor-not-allowed",
-                          )}
-                          onClick={() => {
-                            if (isDimensionSelectionLocked) return;
-                            setValue("selectedSize", opt);
-                            setValue("length", "");
-                            setValue("width", "");
-                            setValue("height", "");
-                            setValue("weight", "");
-                            setValue("sizeValue", "");
-                            setValue("volume", "");
-                            setValue("shoeSize", "");
-                            if (errors.selectedSize) {
-                              setError("selectedSize", {
-                                type: "manual",
-                                message: "",
-                              });
-                            }
-                          }}
-                        >
-                          {opt === "Length x Height"
-                            ? "L x H"
-                            : opt === "Length x Height x Width"
-                              ? "L x H x W"
-                              : formatSizeOptionButtonLabel(opt)}
-                        </Button>
-                      ))}
-                    </div>
-                    {errors.selectedSize && (
-                      <p className="text-sm text-red-500">
-                        {errors.selectedSize.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Shoes size – ShoeSize dropdown + MeasurementUnit (US/UK/EU) */}
-                {hasSizeOptions && selectedSize === "Shoes Size" && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>
-                        Shoe Size <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="flex gap-2">
-                        <Select
-                          value={watch("shoeMeasurementUnit")}
-                          onValueChange={(v) => {
-                            setValue("shoeMeasurementUnit", v);
-                            setValue("shoeSize", "");
-                          }}
-                        >
-                          <SelectTrigger className="w-24">
-                            <SelectValue placeholder="Unit" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="US">US</SelectItem>
-                            <SelectItem value="UK">UK</SelectItem>
-                            <SelectItem value="EU">EU</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Select
-                          value={watch("shoeSize")}
-                          onValueChange={(v) => setValue("shoeSize", v)}
-                        >
-                          <SelectTrigger className="flex-1">
-                            <SelectValue placeholder="Select size" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {((watch("shoeMeasurementUnit") || "US") === "US"
-                              ? US_SHOE_SIZES
-                              : (watch("shoeMeasurementUnit") || "US") === "UK"
-                                ? UK_SHOE_SIZES
-                                : EU_SHOE_SIZES
-                            ).map((s) => (
-                              <SelectItem key={s} value={String(s)}>
-                                {s}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Generic size value + unit – For any size option not caught by specialized blocks (incl. Custom Size: free-text value + unit) */}
-                {hasSizeOptions &&
-                  selectedSize &&
-                  !CLOTHING_SIZES.includes(selectedSize) &&
-                  selectedSize !== "Shoes Size" &&
-                  ![
-                    "Length",
-                    "Length x Height",
-                    "Length x Height x Width",
-                    "Weight",
-                    "Volume",
-                  ].includes(selectedSize) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
+                {(hasGenderInProductInfo ||
+                  hasSizeOptions ||
+                  (piConfig.hasFormSelection && !isVoucherCategory)) && (
+                  <FormCard
+                    icon={Shapes}
+                    title={
+                      isVoucherCategory
+                        ? "About this voucher"
+                        : "About this product"
+                    }
+                    desc="These choices apply to every variant."
+                  >
+                    {/* Gender selection – for textile */}
+                    {hasGenderInProductInfo && (
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                         <Label>
-                          {selectedSize === "Custom Size"
-                            ? "Custom size / description"
-                            : selectedSize}{" "}
-                          <span className="text-red-500">*</span>
+                          Gender (Which gender is your product designed for?)
                         </Label>
-                        <div className="flex gap-2 items-end">
-                          <Input
-                            type={
-                              selectedSize === "Custom Size" ? "text" : "number"
-                            }
-                            placeholder={
-                              selectedSize === "Custom Size"
-                                ? "e.g. 10 x 12, Large, As per spec"
-                                : "e.g. 10"
-                            }
-                            {...register("sizeValue")}
-                            className="flex-1"
-                          />
-                          <div
-                            className={
-                              selectedSize === "Custom Size" ? "w-40" : "w-28"
-                            }
-                          >
-                            <Label
-                              htmlFor="sizeUnit"
-                              className="text-xs font-medium text-slate-700"
-                            >
-                              Unit
-                            </Label>
-                            {selectedSize === "Custom Size" ? (
-                              <Input
-                                id="sizeUnit"
-                                type="text"
-                                placeholder="e.g. cm, pcs"
-                                className="mt-1"
-                                {...register("sizeUnit")}
-                              />
-                            ) : (
-                              <Select
-                                value={watch("sizeUnit")}
-                                onValueChange={(v) => setValue("sizeUnit", v)}
+                        <div className="flex flex-wrap gap-2">
+                          {["Male", "Female", "Kids", "Unisex", "Other"].map(
+                            (g) => (
+                              <ChoiceChip
+                                key={g}
+                                selected={watch("gender") === g}
+                                onClick={() => setValue("gender", g)}
                               >
-                                <SelectTrigger className="w-full mt-1">
-                                  <SelectValue placeholder="Unit" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {getSizeUnitOptions(selectedSize).map(
-                                    (unit) => (
-                                      <SelectItem key={unit} value={unit}>
-                                        {unit}
-                                      </SelectItem>
-                                    ),
-                                  )}
-                                </SelectContent>
-                              </Select>
-                            )}
-                          </div>
+                                {g}
+                              </ChoiceChip>
+                            ),
+                          )}
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                {/* Clothing sizes (XS, S, M, L, etc.) – ProductSize = selectedSize, no extra input */}
-                {hasSizeOptions &&
-                  selectedSize &&
-                  CLOTHING_SIZES.includes(selectedSize) && (
-                    <div className="space-y-2">
-                      <Label>Selected Size</Label>
-                      <p className="text-sm text-[#6B7A99]">
-                        Size:{" "}
-                        <span className="font-medium text-[#111827]">
-                          {selectedSize}
-                        </span>
-                      </p>
-                    </div>
-                  )}
-
-                {/* Dimension fields – Length / L×H / L×H×W / Weight (Custom Size uses free-text value + unit above) */}
-                {hasSizeOptions &&
-                  selectedSize &&
-                  [
-                    "Length",
-                    "Length x Height",
-                    "Length x Height x Width",
-                    "Weight",
-                  ].includes(selectedSize) && (
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      {(selectedSize === "Length" ||
-                        selectedSize === "Length x Height" ||
-                        selectedSize === "Length x Height x Width") && (
-                          <div className="space-y-2">
-                            <Label>Length ({watch("sizeUnit") || "cm"})</Label>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              placeholder="0"
-                              {...register("length")}
-                            />
-                          </div>
-                        )}
-
-                      {/* Height should appear for both LxH and LxHxW */}
-                      {(selectedSize === "Length x Height" ||
-                        selectedSize === "Length x Height x Width") && (
-                          <div className="space-y-2">
-                            <Label>Height ({watch("sizeUnit") || "cm"})</Label>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              placeholder="0"
-                              {...register("height")}
-                            />
-                          </div>
-                        )}
-
-                      {selectedSize === "Length x Height x Width" && (
-                        <div className="space-y-2">
-                          <Label>Width ({watch("sizeUnit") || "cm"})</Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="0"
-                            {...register("width")}
-                          />
-                        </div>
-                      )}
-
-                      {selectedSize === "Weight" && (
-                        <div className="space-y-2">
-                          <Label>Weight </Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="0"
-                            {...register("weight")}
-                          />
-                        </div>
-                      )}
-
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="sizeUnit"
-                          className="text-xs font-medium text-slate-700"
-                        >
-                          Unit
+                    {/* Dimensions/Description – as clickable cards */}
+                    {hasSizeOptions && (
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label>
+                          Select what best suits your{" "}
+                          {isVoucherCategory ? "voucher" : "product"}{" "}
+                          Dimensions/Description?
                         </Label>
-                        <Select
-                          value={watch("sizeUnit")}
-                          onValueChange={(v) => setValue("sizeUnit", v)}
-                        >
-                          <SelectTrigger className="w-full mt-1">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getSizeUnitOptions(selectedSize).map((unit) => (
-                              <SelectItem key={unit} value={unit}>
-                                {unit}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Volume – for lifestyle, others, fmcg, restaurant, mobility */}
-                {hasSizeOptions && selectedSize === "Volume" && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>
-                        Volume <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="flex gap-2 items-end">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="e.g. 500"
-                          {...register("volume")}
-                          className="flex-1"
-                        />
-                        <div className="w-24 space-y-1">
-                          <Label
-                            htmlFor="sizeUnit"
-                            className="text-xs font-medium text-slate-700"
-                          >
-                            Unit
-                          </Label>
-                          <Select
-                            value={watch("sizeUnit")}
-                            onValueChange={(v) => setValue("sizeUnit", v)}
-                          >
-                            <SelectTrigger className="w-full mt-1">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {getSizeUnitOptions(selectedSize).map((unit) => (
-                                <SelectItem key={unit} value={unit}>
-                                  {unit}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                        <div className="flex flex-wrap gap-2">
+                          {effectiveSizeOptions.map((opt) => (
+                            <ChoiceChip
+                              key={opt}
+                              selected={selectedSize === opt}
+                              disabled={isDimensionSelectionLocked}
+                              onClick={() => {
+                                if (isDimensionSelectionLocked) return;
+                                setValue("selectedSize", opt);
+                                setValue("length", "");
+                                setValue("width", "");
+                                setValue("height", "");
+                                setValue("weight", "");
+                                setValue("sizeValue", "");
+                                setValue("volume", "");
+                                setValue("shoeSize", "");
+                                if (errors.selectedSize) {
+                                  setError("selectedSize", {
+                                    type: "manual",
+                                    message: "",
+                                  });
+                                }
+                              }}
+                            >
+                              {opt === "Length x Height"
+                                ? "L x H"
+                                : opt === "Length x Height x Width"
+                                  ? "L x H x W"
+                                  : formatSizeOptionButtonLabel(opt)}
+                            </ChoiceChip>
+                          ))}
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Product ID + optional color */}
-                {(requiresProductId || showProductColor) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {requiresProductId && (
-                      <div className="space-y-2">
-                        <Label htmlFor="productIdType">
-                          Product Id <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                          id="productIdType"
-                          placeholder="e.g. 1910WH23"
-                          {...register("productIdType")}
-                        />
-                        {errors.productIdType && (
+                        {isDimensionSelectionLocked && (
+                          <p className="text-xs text-[#334155]">
+                            All variants use the same size type. Remove the
+                            variants to change it.
+                          </p>
+                        )}
+                        {errors.selectedSize && (
                           <p className="text-sm text-red-600">
-                            {errors.productIdType.message}
+                            {errors.selectedSize.message}
                           </p>
                         )}
                       </div>
                     )}
-                    {showProductColor && (
-                      <div
-                        className={cn(
-                          "space-y-2",
-                          !requiresProductId && "md:col-span-2",
-                        )}
-                      >
-                        <Label htmlFor="productColor">
-                          Color{" "}
-                          <span className="text-gray-400 font-normal">
-                            (optional)
-                          </span>
-                        </Label>
-                        <div className="flex gap-3 items-center">
-                          <input
-                            id="productColor"
-                            type="color"
-                            value={watch("productColor") || "#ffffff"}
-                            onChange={(e) =>
-                              setValue("productColor", e.target.value)
-                            }
-                            className="w-12 h-12 rounded cursor-pointer border border-gray-300 bg-white"
-                            aria-label="Product color"
-                          />
-                          {watch("productColor") ? (
-                            <>
-                              <span className="text-sm text-gray-600 font-mono">
-                                {watch("productColor")}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setValue("productColor", "")}
-                                className="text-xs text-[#6B7A99] hover:text-[#C64091] underline"
-                              >
-                                Clear
-                              </button>
-                            </>
-                          ) : (
-                            <span className="text-sm text-gray-500">
-                              No color selected
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
 
-                {!isRealEstate && (
-                <div className="space-y-2">
-                  <Label htmlFor="variantName">
-                    Variant Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="variantName"
-                    placeholder="e.g. Small — Navy, 500ml Pack"
-                    maxLength={120}
-                    {...register("variantName", {
-                      maxLength: {
-                        value: 120,
-                        message: "Maximum 120 characters",
-                      },
-                    })}
-                  />
-                  {errors.variantName && (
-                    <p className="text-sm text-red-600">
-                      {errors.variantName.message}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-500"> Max 120 characters.</p>
-                </div>
-                )}
-
-                {/* HSN + GST (same row) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* HSN – when config has HSN */}
-                  {hasHsn && (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-1">
-                        <Label htmlFor="hsn">
-                          HSN{" "}
-                          {isRealEstate ? (
-                            <span className="text-gray-400 font-normal">
-                              (optional)
-                            </span>
-                          ) : (
-                            <span className="text-red-500">*</span>
-                          )}
-                        </Label>
-                        <TooltipProvider>
-                          <Tooltip open={hsnInfoOpen} onOpenChange={setHsnInfoOpen}>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                onClick={() => setHsnInfoOpen((open) => !open)}
-                                className="text-[#6B7A99] hover:text-[#C64091]"
-                                aria-label="More about HSN"
-                                aria-expanded={hsnInfoOpen}
-                              >
-                                <Info className="w-3.5 h-3.5" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>
-                                {hsnRequirementHint(requiredHsnLength, {
-                                  isAdmin,
-                                })}
-                                . Same HSN applies to all variants.
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                      <Input
-                        id="hsn"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={hsnMaxLength}
-                        placeholder={
-                          isAdmin || requiredHsnLength !== 6
-                            ? "e.g. 9983"
-                            : "e.g. 998346"
-                        }
-                        disabled={isHsnChained}
-                        {...register("hsn", {
-                          setValueAs: (v) => sanitizeHsnInput(v, hsnMaxLength),
-                          onChange: (e) => {
-                            if (isHsnChained) return;
-                            const next = sanitizeHsnInput(
-                              e?.target?.value,
-                              hsnMaxLength,
-                            );
-                            setValue("hsn", next, {
-                              shouldValidate: true,
-                              shouldDirty: true,
-                            });
-                          },
-                        })}
-                      />
-                      <p className="text-xs text-gray-500">
-                        {hsnLengthLabel(requiredHsnLength, { isAdmin })}{" "}
-                        required
-                        {isHsnChained ? " · locked to first variant" : ""}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* GST */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1">
-                      <Label>
-                        GST <span className="text-red-500">*</span>
-                      </Label>
-                      <TooltipProvider>
-                        <Tooltip open={gstInfoOpen} onOpenChange={setGstInfoOpen}>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              onClick={() => setGstInfoOpen((open) => !open)}
-                              className="text-[#6B7A99] hover:text-[#C64091]"
-                              aria-label="More about GST"
-                              aria-expanded={gstInfoOpen}
-                            >
-                              <Info className="w-3.5 h-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>
-                              Collecting maximum GST of the entire product range
-                              is recommended
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-                    <Select
-                      value={watch("gst") || (gstFormOptions[0] ?? "18")}
-                      onValueChange={(value) => setValue("gst", value)}
-                      disabled={isGstChained && firstVariantGst === "0"}
-                    >
-                      <SelectTrigger data-testid="select-gst">
-                        <SelectValue placeholder="Select GST rate" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {gstFormOptions.map((rate) => (
-                          <SelectItem key={rate} value={rate}>
-                            {formatListingGstPercentLabel(rate)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* FMCG: Dry/Wet form selection (not for vouchers) */}
-                {piConfig.hasFormSelection && !isVoucherCategory && (
-                  <div className="space-y-1 pt-3">
-                    <Label>Product Form</Label>
-                    <ToggleGroup
-                      type="single"
-                      value={watch("productForm") || "Dry"}
-                      onValueChange={(value) => setValue("productForm", value)}
-                      className="w-max"
-                      aria-label="Product form"
-                    >
-                      <ToggleGroupItem value="Dry">Dry</ToggleGroupItem>
-                      <ToggleGroupItem value="Wet">Wet</ToggleGroupItem>
-                    </ToggleGroup>
-                  </div>
-                )}
-
-                {/* GST moved next to HSN above */}
-
-                {/* Pricing */}
-                <div
-                  className={cn(
-                    "grid grid-cols-1 gap-6",
-                    shouldUseDiscountedPrice && "md:grid-cols-2",
-                  )}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1">
-                      <Label htmlFor="price">
-                        {isRealEstate
-                          ? classifyRealEstateListing(
-                              productData?.ProductSubCategoryName,
-                            ).isSale
-                            ? "Expected price"
-                            : "Monthly rent"
-                          : isVoucherCategory
-                            ? "Price / Voucher"
-                            : "MRP"}{" "}
-                        <span className="text-red-500">*</span>{" "}
-                        {isVoucherCategory ? "" : "(Incl of GST)"}
-                      </Label>
-                      <TooltipProvider>
-                        <Tooltip open={mrpInfoOpen} onOpenChange={setMrpInfoOpen}>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              onClick={() => setMrpInfoOpen((open) => !open)}
-                              className="text-[#6B7A99] hover:text-[#C64091]"
-                              aria-label="More about MRP including GST"
-                              aria-expanded={mrpInfoOpen}
-                            >
-                              <Info className="w-3.5 h-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Maximum Retail Price including GST</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-                    <Input
-                      id="price"
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="1000"
-                      {...register("price", { min: 0 })}
-                      value={watch("price") || ""}
-                      onChange={(e) =>
-                        handleIndianCurrencyChange("price", e.target.value)
-                      }
-                      className={errors.price ? "border-red-500" : ""}
-                      data-testid="input-price"
-                    />
-                  </div>
-
-                  {shouldUseDiscountedPrice && (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-1">
-                        <Label htmlFor="discountedPrice">
-                          {isRealEstate
-                            ? classifyRealEstateListing(
-                                productData?.ProductSubCategoryName,
-                              ).isSale
-                              ? "Offered price"
-                              : "Offered rent"
-                            : "Discounted MRP"}{" "}
-                          <span className="text-red-500">*</span>
-                        </Label>
-                        <TooltipProvider>
-                          <Tooltip open={discountedMrpInfoOpen} onOpenChange={setDiscountedMrpInfoOpen}>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                onClick={() => setDiscountedMrpInfoOpen((open) => !open)}
-                                className="text-[#6B7A99] hover:text-[#C64091]"
-                                aria-label="More about Discounted MRP"
-                                aria-expanded={discountedMrpInfoOpen}
-                              >
-                                <Info className="w-3.5 h-3.5" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Discounted price after any offers</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                      <Input
-                        id="discountedPrice"
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="900"
-                        {...register("discountedPrice", { min: 0 })}
-                        value={watch("discountedPrice") || ""}
-                        onChange={(e) =>
-                          handleIndianCurrencyChange(
-                            "discountedPrice",
-                            e.target.value,
-                          )
-                        }
-                        data-testid="input-discounted-price"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Quantity */}
-                {!isRealEstate && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="minOrderQty">Minimum Order Quantity</Label>
-                    <Input
-                      id="minOrderQty"
-                      type="number"
-                      placeholder="1"
-                      min={1}
-                      {...register("minOrderQty", { min: 1 })}
-                      onWheel={(e) => e.target.blur()}
-                      data-testid="input-min-qty"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="maxOrderQty">Maximum Order Quantity</Label>
-                    <Input
-                      id="maxOrderQty"
-                      type="number"
-                      placeholder="100"
-                      min={1}
-                      {...register("maxOrderQty", { min: 1 })}
-                      onWheel={(e) => e.target.blur()}
-                      data-testid="input-max-qty"
-                    />
-                    {errors.maxOrderQty && (
-                      <p className="text-sm text-red-500">
-                        {errors.maxOrderQty.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                )}
-
-                {/* Sample provision */}
-                {hasSampleCheckbox && (
-                  <div className="space-y-4 pt-4">
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        id="isSample"
-                        {...register("isSample")}
-                        className="w-4 h-4 rounded border-gray-300 text-[#C64091] focus:ring-[#C64091]"
-                      />
-                      <Label
-                        htmlFor="isSample"
-                        className="cursor-pointer font-normal"
-                      >
-                        Do you wish to provide a Sample?
-                      </Label>
-                    </div>
-                    {watch("isSample") && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="sampleAvailability">
-                            Sample Availability (Quantity)
-                          </Label>
-                          <Input
-                            id="sampleAvailability"
-                            type="number"
-                            placeholder="e.g. 5"
-                            min={1}
-                            {...register("sampleAvailability", {
-                              validate: (value) => {
-                                if (!watch("isSample")) return true;
-                                const qty = Number.parseInt(value, 10);
-                                return Number.isFinite(qty) && qty > 0
-                                  ? true
-                                  : "Sample quantity must be greater than 0";
-                              },
-                            })}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label
-                            htmlFor="priceOfSample"
-                            className="flex items-center "
+                    {/* FMCG: Dry/Wet form selection (not for vouchers) */}
+                    {piConfig.hasFormSelection && !isVoucherCategory && (
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label>Product Form</Label>
+                        <div className="flex gap-2">
+                        {["Dry", "Wet"].map((form) => (
+                          <ChoiceChip
+                            key={form}
+                            selected={(watch("productForm") || "Dry") === form}
+                            onClick={() => setValue("productForm", form)}
                           >
-                            Price of Sample (
-                            <img
-                              src={bxitoken}
-                              alt="BXI Token"
-                              className="w-4 h-4"
-                            />
-                            )
-                          </Label>
-                          <Input
-                            id="priceOfSample"
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="e.g. 100"
-                            min={0.01}
-                            step="0.01"
-                            {...register("priceOfSample", {
-                              validate: (value) => {
-                                if (!watch("isSample")) return true;
-                                const amount = Number.parseFloat(
-                                  String(value || "").replace(/,/g, ""),
-                                );
-                                return Number.isFinite(amount) && amount > 0
-                                  ? true
-                                  : "Sample price must be greater than 0";
-                              },
-                            })}
-                            value={watch("priceOfSample") || ""}
-                            onChange={(e) =>
-                              handleIndianCurrencyChange(
-                                "priceOfSample",
-                                e.target.value,
-                              )
-                            }
-                          />
-                        </div>
+                            {form}
+                          </ChoiceChip>
+                        ))}
+                      </div>
                       </div>
                     )}
-                  </div>
-                )}
-                {/* Voucher extra fields: Validity */}
-                {isVoucherCategory && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label>Validity of Voucher</Label>
-                      <Select
-                        value={watch("validityOfVoucherValue")}
-                        onValueChange={(v) =>
-                          setValue("validityOfVoucherValue", v)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select validity" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: 12 }, (_, i) => i + 1).map(
-                            (n) => (
-                              <SelectItem key={n} value={String(n)}>
-                                {n} Month{n > 1 ? "s" : ""}
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-gray-600 text-xs">
-                        Should start from the date buyer activate the voucher
-                        after purchase.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Voucher extra variant column: Flavor (FMCG) */}
-                {activeVoucherConfig?.extraVariantColumn === "flavor" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="flavor">Flavor</Label>
-                    <Input
-                      id="flavor"
-                      placeholder="e.g. Chocolate"
-                      {...register("flavor")}
-                    />
-                  </div>
-                )}
-
-                {/* Voucher extra variant column: Offering Type (QSR) */}
-                {activeVoucherConfig?.extraVariantColumn === "offeringType" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="offeringType">Offering Type</Label>
-                    <Input
-                      id="offeringType"
-                      placeholder="e.g. Single Room, Buffet"
-                      {...register("offeringType")}
-                    />
-                  </div>
-                )}
-
-                {/* Voucher extra variant column: Date of Event (EE Events only, per bxi) */}
-                {showDateOfEvent && (
-                  <div className="space-y-2">
-                    <Label htmlFor="dateOfEvent">Date of the Event</Label>
-                    <Input
-                      id="dateOfEvent"
-                      type="date"
-                      {...register("dateOfEvent")}
-                    />
-                  </div>
+                  </FormCard>
                 )}
 
                 {/* Airline Voucher: Airport selectors */}
                 {voucherPiConfig?.hasAirportSelectors && (
-                  <div className="space-y-4 pt-2">
-                    <h3 className="text-base font-semibold text-[#111827]">
-                      Route Details
-                    </h3>
+                  <FormCard icon={Plane} title="Route Details" desc="">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                         <Label>
                           From (Origin) <span className="text-red-500">*</span>
                         </Label>
@@ -3842,7 +3223,7 @@ export const ProductInfo = ({ category }) => {
                           onChange={(e) => setFromLocation(e.target.value)}
                         />
                       </div>
-                      <div className="space-y-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                         <Label>
                           Destination <span className="text-red-500">*</span>
                         </Label>
@@ -3856,7 +3237,7 @@ export const ProductInfo = ({ category }) => {
                       </div>
                     </div>
                     {voucherPiConfig?.hasRedeemedValue && (
-                      <div className="space-y-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                         <Label>Redeemed Value</Label>
                         <div className="flex gap-4">
                           {["Domestic", "International", "Both"].map((opt) => (
@@ -3870,7 +3251,7 @@ export const ProductInfo = ({ category }) => {
                                 value={opt}
                                 checked={redeemedValue === opt}
                                 onChange={() => setRedeemedValue(opt)}
-                                className="w-4 h-4 text-[#C64091] focus:ring-[#C64091]"
+                                className="h-4 w-4 accent-[#C64091]"
                               />
                               <span className="text-sm">{opt}</span>
                             </label>
@@ -3878,493 +3259,1241 @@ export const ProductInfo = ({ category }) => {
                         </div>
                       </div>
                     )}
-                  </div>
+                  </FormCard>
                 )}
 
-                {/* Add Variation */}
-                <div className="space-y-4 pt-4">
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      onClick={handleAddVariation}
-                      className="w-full"
-                      data-testid="btn-add-variation"
+                <FormCard
+                  icon={isRealEstate ? IndianRupee : Layers}
+                  title={isRealEstate ? "Price" : "Variants and price"}
+                  desc={
+                    isRealEstate
+                      ? "Set the price for this property."
+                      : "Add one variant for each size or color you sell."
+                  }
+                  aside={
+                    productsVariations.length > 0 && !isRealEstate ? (
+                      <span className="shrink-0 rounded-md bg-[#DCFCE7] px-2 text-xs font-semibold leading-6 text-[#15803D]">
+                        {productsVariations.length} added
+                      </span>
+                    ) : null
+                  }
+                >
+                  {productsVariations.length > 0 && (
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                      {productsVariations.map((v, idx) => (
+                        <SavedRow
+                          key={v._id || `${v.ProductIdType}-${idx}`}
+                          testId="variation-row"
+                          title={v.VariantName?.trim() || "Variant"}
+                          swatch={v.ProductColor}
+                          price={formatAmount(
+                            (shouldUseDiscountedPrice && v.DiscountedPrice) ||
+                              v.PricePerUnit ||
+                              0,
+                          )}
+                          oldPrice={
+                            shouldUseDiscountedPrice &&
+                            Number(v.DiscountedPrice) > 0 &&
+                            Number(v.PricePerUnit) > Number(v.DiscountedPrice)
+                              ? formatAmount(v.PricePerUnit)
+                              : null
+                          }
+                          facts={[
+                            [
+                              "Size",
+                              !isVoucherCategory || hasSizeOptions
+                                ? formatVariationSize(v)
+                                : "",
+                            ],
+                            ["Color", v.ProductColor],
+                            ["Flavor", v.Flavor],
+                            ["Offering Type", v.OfferingType],
+                            ["Event Date", v.DateOfTheEvent],
+                            ["Product ID", v.ProductIdType],
+                            ["HSN", v.HSN],
+                            ["GST", v.GST ? `${v.GST}%` : ""],
+                            [
+                              "Order quantity",
+                              isRealEstate
+                                ? ""
+                                : `${v.MinOrderQuantity ?? "—"} to ${v.MaxOrderQuantity ?? "—"}`,
+                            ],
+                            [
+                              "Validity",
+                              isVoucherCategory && v.validityOfVoucherValue
+                                ? `${v.validityOfVoucherValue} Month${v.validityOfVoucherValue > 1 ? "s" : ""}`
+                                : "",
+                            ],
+                            [
+                              "Sample",
+                              v.SampleQty
+                                ? `${formatAmount(v.SampleQty)} at ${formatAmount(v.SamplePrice)}`
+                                : "",
+                            ],
+                          ]}
+                          active={editVariationIndex === idx}
+                          onEdit={() => handleEditVariation(idx)}
+                          onRemove={() => handleRemoveVariation(idx)}
+                          removeLabel="Remove variation"
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  {variantFormOpen && (
+                    <div
+                      ref={variantFormRef}
+                      className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)] gap-4"
                     >
-                      {editVariationIndex !== null
-                        ? "Update variation"
-                        : "Proceed to Add"}
-                    </Button>
-                    {editVariationIndex !== null && (
+                      {!isRealEstate && (
+                        <FormGroup
+                          title={
+                            editVariationIndex !== null
+                              ? "Edit variant"
+                              : "Variant details"
+                          }
+                        >
+                          {!isRealEstate && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <Label htmlFor="variantName">
+                                Variant Name{" "}
+                                <span className="text-red-500">*</span>
+                              </Label>
+                              <Input
+                                id="variantName"
+                                placeholder="e.g. Small — Navy, 500ml Pack"
+                                maxLength={120}
+                                {...register("variantName", {
+                                  maxLength: {
+                                    value: 120,
+                                    message: "Maximum 120 characters",
+                                  },
+                                })}
+                              />
+                              {errors.variantName && (
+                                <p className="text-sm text-red-600">
+                                  {errors.variantName.message}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Shoes size – ShoeSize dropdown + MeasurementUnit (US/UK/EU) */}
+                          {hasSizeOptions && selectedSize === "Shoes Size" && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label>
+                                  Shoe Size{" "}
+                                  <span className="text-red-500">*</span>
+                                </Label>
+                                <div className="flex gap-2">
+                                  <Select
+                                    value={watch("shoeMeasurementUnit")}
+                                    onValueChange={(v) => {
+                                      setValue("shoeMeasurementUnit", v);
+                                      setValue("shoeSize", "");
+                                    }}
+                                  >
+                                    <SelectTrigger className="w-24">
+                                      <SelectValue placeholder="Unit" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="US">US</SelectItem>
+                                      <SelectItem value="UK">UK</SelectItem>
+                                      <SelectItem value="EU">EU</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <Select
+                                    value={watch("shoeSize")}
+                                    onValueChange={(v) =>
+                                      setValue("shoeSize", v)
+                                    }
+                                  >
+                                    <SelectTrigger className="flex-1">
+                                      <SelectValue placeholder="Select size" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {((watch("shoeMeasurementUnit") ||
+                                        "US") === "US"
+                                        ? US_SHOE_SIZES
+                                        : (watch("shoeMeasurementUnit") ||
+                                              "US") === "UK"
+                                          ? UK_SHOE_SIZES
+                                          : EU_SHOE_SIZES
+                                      ).map((s) => (
+                                        <SelectItem key={s} value={String(s)}>
+                                          {s}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Generic size value + unit – For any size option not caught by specialized blocks (incl. Custom Size: free-text value + unit) */}
+                          {hasSizeOptions &&
+                            selectedSize &&
+                            !CLOTHING_SIZES.includes(selectedSize) &&
+                            selectedSize !== "Shoes Size" &&
+                            ![
+                              "Length",
+                              "Length x Height",
+                              "Length x Height x Width",
+                              "Weight",
+                              "Volume",
+                            ].includes(selectedSize) && (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                  <Label>
+                                    {selectedSize === "Custom Size"
+                                      ? "Custom size / description"
+                                      : selectedSize}{" "}
+                                    <span className="text-red-500">*</span>
+                                  </Label>
+                                  <div className="flex gap-2 items-end">
+                                    <Input
+                                      type={
+                                        selectedSize === "Custom Size"
+                                          ? "text"
+                                          : "number"
+                                      }
+                                      placeholder={
+                                        selectedSize === "Custom Size"
+                                          ? "e.g. 10 x 12, Large, As per spec"
+                                          : "e.g. 10"
+                                      }
+                                      {...register("sizeValue")}
+                                      className="flex-1"
+                                    />
+                                    <div
+                                      className={
+                                        selectedSize === "Custom Size"
+                                          ? "w-40"
+                                          : "w-28"
+                                      }
+                                    >
+                                      <Label htmlFor="sizeUnit">Unit</Label>
+                                      {selectedSize === "Custom Size" ? (
+                                        <Input
+                                          id="sizeUnit"
+                                          type="text"
+                                          placeholder="e.g. cm, pcs"
+
+                                          {...register("sizeUnit")}
+                                        />
+                                      ) : (
+                                        <Select
+                                          value={watch("sizeUnit")}
+                                          onValueChange={(v) =>
+                                            setValue("sizeUnit", v)
+                                          }
+                                        >
+                                          <SelectTrigger className="w-full">
+                                            <SelectValue placeholder="Unit" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {getSizeUnitOptions(
+                                              selectedSize,
+                                            ).map((unit) => (
+                                              <SelectItem
+                                                key={unit}
+                                                value={unit}
+                                              >
+                                                {unit}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                          {/* Clothing sizes (XS, S, M, L, etc.) – ProductSize = selectedSize, no extra input */}
+                          {hasSizeOptions &&
+                            selectedSize &&
+                            CLOTHING_SIZES.includes(selectedSize) && (
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label>Selected Size</Label>
+                                <p className="text-sm text-[#334155]">
+                                  Size:{" "}
+                                  <span className="font-medium text-[#111827]">
+                                    {selectedSize}
+                                  </span>
+                                </p>
+                              </div>
+                            )}
+
+                          {/* Dimension fields – Length / L×H / L×H×W / Weight (Custom Size uses free-text value + unit above) */}
+                          {hasSizeOptions &&
+                            selectedSize &&
+                            [
+                              "Length",
+                              "Length x Height",
+                              "Length x Height x Width",
+                              "Weight",
+                            ].includes(selectedSize) && (
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                {(selectedSize === "Length" ||
+                                  selectedSize === "Length x Height" ||
+                                  selectedSize ===
+                                    "Length x Height x Width") && (
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label>
+                                      Length ({watch("sizeUnit") || "cm"})
+                                    </Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0"
+                                      {...register("length")}
+                                    />
+                                  </div>
+                                )}
+
+                                {/* Height should appear for both LxH and LxHxW */}
+                                {(selectedSize === "Length x Height" ||
+                                  selectedSize ===
+                                    "Length x Height x Width") && (
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label>
+                                      Height ({watch("sizeUnit") || "cm"})
+                                    </Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0"
+                                      {...register("height")}
+                                    />
+                                  </div>
+                                )}
+
+                                {selectedSize === "Length x Height x Width" && (
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label>
+                                      Width ({watch("sizeUnit") || "cm"})
+                                    </Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0"
+                                      {...register("width")}
+                                    />
+                                  </div>
+                                )}
+
+                                {selectedSize === "Weight" && (
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label>Weight</Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0"
+                                      {...register("weight")}
+                                    />
+                                  </div>
+                                )}
+
+                                <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                  <Label htmlFor="sizeUnit">Unit</Label>
+                                  <Select
+                                    value={watch("sizeUnit")}
+                                    onValueChange={(v) =>
+                                      setValue("sizeUnit", v)
+                                    }
+                                  >
+                                    <SelectTrigger className="w-full">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {getSizeUnitOptions(selectedSize).map(
+                                        (unit) => (
+                                          <SelectItem key={unit} value={unit}>
+                                            {unit}
+                                          </SelectItem>
+                                        ),
+                                      )}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+                            )}
+
+                          {/* Volume – for lifestyle, others, fmcg, restaurant, mobility */}
+                          {hasSizeOptions && selectedSize === "Volume" && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label>
+                                  Volume <span className="text-red-500">*</span>
+                                </Label>
+                                <div className="flex gap-2 items-end">
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    placeholder="e.g. 500"
+                                    {...register("volume")}
+                                    className="flex-1"
+                                  />
+                                  <div className="w-24 grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label htmlFor="sizeUnit">Unit</Label>
+                                    <Select
+                                      value={watch("sizeUnit")}
+                                      onValueChange={(v) =>
+                                        setValue("sizeUnit", v)
+                                      }
+                                    >
+                                      <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {getSizeUnitOptions(selectedSize).map(
+                                          (unit) => (
+                                            <SelectItem key={unit} value={unit}>
+                                              {unit}
+                                            </SelectItem>
+                                          ),
+                                        )}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Product ID + optional color */}
+                          {(requiresProductId || showProductColor) && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              {requiresProductId && (
+                                <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                  <Label htmlFor="productIdType">
+                                    Product Id{" "}
+                                    <span className="text-red-500">*</span>
+                                  </Label>
+                                  <Input
+                                    id="productIdType"
+                                    placeholder="e.g. 1910WH23"
+                                    {...register("productIdType")}
+                                  />
+                                  {errors.productIdType && (
+                                    <p className="text-sm text-red-600">
+                                      {errors.productIdType.message}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                              {showProductColor && (
+                                <div
+                                  className={cn(
+                                    "grid grid-cols-[minmax(0,1fr)] content-start gap-2",
+                                    !requiresProductId && "md:col-span-2",
+                                  )}
+                                >
+                                  <Label htmlFor="productColor">
+                                    Color{" "}
+                                    <span className="text-[#334155] font-normal">
+                                      (optional)
+                                    </span>
+                                  </Label>
+                                  <div className="flex gap-3 items-center">
+                                    <input
+                                      id="productColor"
+                                      type="color"
+                                      value={watch("productColor") || "#ffffff"}
+                                      onChange={(e) =>
+                                        setValue("productColor", e.target.value)
+                                      }
+                                      className="w-12 h-12 rounded cursor-pointer border border-gray-300 bg-white"
+                                      aria-label="Product color"
+                                    />
+                                    {watch("productColor") ? (
+                                      <>
+                                        <span className="text-sm text-[#334155] font-mono">
+                                          {watch("productColor")}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setValue("productColor", "")
+                                          }
+                                          className="text-xs text-[#334155] hover:text-[#C64091] underline"
+                                        >
+                                          Clear
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <span className="text-sm text-[#334155]">
+                                        No color selected
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Voucher extra variant column: Flavor (FMCG) */}
+                          {activeVoucherConfig?.extraVariantColumn ===
+                            "flavor" && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <Label htmlFor="flavor">Flavor</Label>
+                              <Input
+                                id="flavor"
+                                placeholder="e.g. Chocolate"
+                                {...register("flavor")}
+                              />
+                            </div>
+                          )}
+
+                          {/* Voucher extra variant column: Offering Type (QSR) */}
+                          {activeVoucherConfig?.extraVariantColumn ===
+                            "offeringType" && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <Label htmlFor="offeringType">
+                                Offering Type
+                              </Label>
+                              <Input
+                                id="offeringType"
+                                placeholder="e.g. Single Room, Buffet"
+                                {...register("offeringType")}
+                              />
+                            </div>
+                          )}
+
+                          {/* Voucher extra variant column: Date of Event (EE Events only, per bxi) */}
+                          {showDateOfEvent && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <Label htmlFor="dateOfEvent">
+                                Date of the Event
+                              </Label>
+                              <Input
+                                id="dateOfEvent"
+                                type="date"
+                                {...register("dateOfEvent")}
+                              />
+                            </div>
+                          )}
+                        </FormGroup>
+                      )}
+
+                      <FormGroup title="Price and tax" highlight>
+                        {/* Pricing */}
+                        <div
+                          className={cn(
+                            "grid grid-cols-1 gap-6",
+                            shouldUseDiscountedPrice && "md:grid-cols-2",
+                          )}
+                        >
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <div className="flex items-center gap-1">
+                              <Label htmlFor="price">
+                                {isRealEstate
+                                  ? classifyRealEstateListing(
+                                      productData?.ProductSubCategoryName,
+                                    ).isSale
+                                    ? "Expected price"
+                                    : "Monthly rent"
+                                  : isVoucherCategory
+                                    ? "Price / Voucher"
+                                    : "MRP"}{" "}
+                                <span className="text-red-500">*</span>{" "}
+                                {isVoucherCategory ? "" : "(Incl of GST)"}
+                              </Label>
+                              <TooltipProvider>
+                                <Tooltip
+                                  open={mrpInfoOpen}
+                                  onOpenChange={setMrpInfoOpen}
+                                >
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setMrpInfoOpen((open) => !open)
+                                      }
+                                      className="text-[#334155] hover:text-[#C64091]"
+                                      aria-label="More about MRP including GST"
+                                      aria-expanded={mrpInfoOpen}
+                                    >
+                                      <Info className="w-3.5 h-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Maximum Retail Price including GST</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </div>
+                            <Input
+                              id="price"
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="1000"
+                              {...register("price", { min: 0 })}
+                              value={watch("price") || ""}
+                              onChange={(e) =>
+                                handleIndianCurrencyChange(
+                                  "price",
+                                  e.target.value,
+                                )
+                              }
+                              className={cn(
+                                "text-base font-semibold md:text-base",
+                                errors.price && "border-red-500",
+                              )}
+                              data-testid="input-price"
+                            />
+                          </div>
+
+                          {shouldUseDiscountedPrice && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <div className="flex items-center gap-1">
+                                <Label htmlFor="discountedPrice">
+                                  {isRealEstate
+                                    ? classifyRealEstateListing(
+                                        productData?.ProductSubCategoryName,
+                                      ).isSale
+                                      ? "Offered price"
+                                      : "Offered rent"
+                                    : "Discounted MRP"}{" "}
+                                  <span className="text-red-500">*</span>
+                                </Label>
+                                <TooltipProvider>
+                                  <Tooltip
+                                    open={discountedMrpInfoOpen}
+                                    onOpenChange={setDiscountedMrpInfoOpen}
+                                  >
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDiscountedMrpInfoOpen(
+                                            (open) => !open,
+                                          )
+                                        }
+                                        className="text-[#334155] hover:text-[#C64091]"
+                                        aria-label="More about Discounted MRP"
+                                        aria-expanded={discountedMrpInfoOpen}
+                                      >
+                                        <Info className="w-3.5 h-3.5" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Discounted price after any offers</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                              <Input
+                                id="discountedPrice"
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="900"
+                                {...register("discountedPrice", { min: 0 })}
+                                value={watch("discountedPrice") || ""}
+                                onChange={(e) =>
+                                  handleIndianCurrencyChange(
+                                    "discountedPrice",
+                                    e.target.value,
+                                  )
+                                }
+                                className="text-base font-semibold md:text-base"
+                                data-testid="input-discounted-price"
+                              />
+                            </div>
+                          )}
+                        </div>
+                        {discountNote && (
+                          <p
+                            role="status"
+                            className={cn(
+                              "text-[13px] font-semibold",
+                              discountNote.bad
+                                ? "text-red-600"
+                                : "text-[#15803D]",
+                            )}
+                          >
+                            {discountNote.text}
+                          </p>
+                        )}
+                        {/* HSN + GST (same row) */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {/* HSN – when config has HSN */}
+                          {hasHsn && (
+                            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                              <div className="flex items-center gap-1">
+                                <Label htmlFor="hsn">
+                                  HSN{" "}
+                                  {isRealEstate ? (
+                                    <span className="text-[#334155] font-normal">
+                                      (optional)
+                                    </span>
+                                  ) : (
+                                    <span className="text-red-500">*</span>
+                                  )}
+                                </Label>
+                                <TooltipProvider>
+                                  <Tooltip
+                                    open={hsnInfoOpen}
+                                    onOpenChange={setHsnInfoOpen}
+                                  >
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setHsnInfoOpen((open) => !open)
+                                        }
+                                        className="text-[#334155] hover:text-[#C64091]"
+                                        aria-label="More about HSN"
+                                        aria-expanded={hsnInfoOpen}
+                                      >
+                                        <Info className="w-3.5 h-3.5" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>
+                                        {hsnRequirementHint(requiredHsnLength, {
+                                          isAdmin,
+                                        })}
+                                        . Same HSN applies to all variants.
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                              <Input
+                                id="hsn"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                maxLength={hsnMaxLength}
+                                placeholder={
+                                  isAdmin || requiredHsnLength !== 6
+                                    ? "e.g. 9983"
+                                    : "e.g. 998346"
+                                }
+                                disabled={isHsnChained}
+                                {...register("hsn", {
+                                  setValueAs: (v) =>
+                                    sanitizeHsnInput(v, hsnMaxLength),
+                                  onChange: (e) => {
+                                    if (isHsnChained) return;
+                                    const next = sanitizeHsnInput(
+                                      e?.target?.value,
+                                      hsnMaxLength,
+                                    );
+                                    setValue("hsn", next, {
+                                      shouldValidate: true,
+                                      shouldDirty: true,
+                                    });
+                                  },
+                                })}
+                              />
+                              <p className="text-xs text-[#334155]">
+                                {hsnLengthLabel(requiredHsnLength, { isAdmin })}{" "}
+                                required
+                                {isHsnChained
+                                  ? " · locked to first variant"
+                                  : ""}
+                              </p>
+                            </div>
+                          )}
+
+                          {/* GST */}
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <div className="flex items-center gap-1">
+                              <Label>
+                                GST <span className="text-red-500">*</span>
+                              </Label>
+                              <TooltipProvider>
+                                <Tooltip
+                                  open={gstInfoOpen}
+                                  onOpenChange={setGstInfoOpen}
+                                >
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setGstInfoOpen((open) => !open)
+                                      }
+                                      className="text-[#334155] hover:text-[#C64091]"
+                                      aria-label="More about GST"
+                                      aria-expanded={gstInfoOpen}
+                                    >
+                                      <Info className="w-3.5 h-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>
+                                      Collecting maximum GST of the entire
+                                      product range is recommended
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </div>
+                            <Select
+                              value={
+                                watch("gst") || (gstFormOptions[0] ?? "18")
+                              }
+                              onValueChange={(value) => setValue("gst", value)}
+                              disabled={isGstChained && firstVariantGst === "0"}
+                            >
+                              <SelectTrigger data-testid="select-gst">
+                                <SelectValue placeholder="Select GST rate" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {gstFormOptions.map((rate) => (
+                                  <SelectItem key={rate} value={rate}>
+                                    {formatListingGstPercentLabel(rate)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </FormGroup>
+
+                      {!isRealEstate && (
+                        <FormGroup title="Order quantity">
+                          {/* Quantity */}
+                          {!isRealEstate && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label htmlFor="minOrderQty">
+                                  Minimum Order Quantity
+                                </Label>
+                                <Input
+                                  id="minOrderQty"
+                                  type="number"
+                                  placeholder="1"
+                                  min={1}
+                                  {...register("minOrderQty", { min: 1 })}
+                                  onWheel={(e) => e.target.blur()}
+                                  data-testid="input-min-qty"
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label htmlFor="maxOrderQty">
+                                  Maximum Order Quantity
+                                </Label>
+                                <Input
+                                  id="maxOrderQty"
+                                  type="number"
+                                  placeholder="100"
+                                  min={1}
+                                  {...register("maxOrderQty", { min: 1 })}
+                                  onWheel={(e) => e.target.blur()}
+                                  data-testid="input-max-qty"
+                                />
+                                {errors.maxOrderQty && (
+                                  <p className="text-sm text-red-600">
+                                    {errors.maxOrderQty.message}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Sample provision */}
+                          {hasSampleCheckbox && (
+                            <div className="grid gap-4">
+                              <div className="flex items-center gap-3">
+                                <input
+                                  type="checkbox"
+                                  id="isSample"
+                                  {...register("isSample")}
+                                  className="h-4 w-4 accent-[#C64091]"
+                                />
+                                <Label
+                                  htmlFor="isSample"
+                                  className="cursor-pointer font-normal"
+                                >
+                                  Do you wish to provide a Sample?
+                                </Label>
+                              </div>
+                              {watch("isSample") && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label htmlFor="sampleAvailability">
+                                      Sample Availability (Quantity)
+                                    </Label>
+                                    <Input
+                                      id="sampleAvailability"
+                                      type="number"
+                                      placeholder="e.g. 5"
+                                      min={1}
+                                      {...register("sampleAvailability", {
+                                        validate: (value) => {
+                                          if (!watch("isSample")) return true;
+                                          const qty = Number.parseInt(
+                                            value,
+                                            10,
+                                          );
+                                          return Number.isFinite(qty) && qty > 0
+                                            ? true
+                                            : "Sample quantity must be greater than 0";
+                                        },
+                                      })}
+                                    />
+                                  </div>
+                                  <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                    <Label
+                                      htmlFor="priceOfSample"
+                                      className="flex items-center "
+                                    >
+                                      Price of Sample (
+                                      <img
+                                        src={bxitoken}
+                                        alt="BXI Token"
+                                        className="w-4 h-4"
+                                      />
+                                      )
+                                    </Label>
+                                    <Input
+                                      id="priceOfSample"
+                                      type="text"
+                                      inputMode="decimal"
+                                      placeholder="e.g. 100"
+                                      min={0.01}
+                                      step="0.01"
+                                      {...register("priceOfSample", {
+                                        validate: (value) => {
+                                          if (!watch("isSample")) return true;
+                                          const amount = Number.parseFloat(
+                                            String(value || "").replace(
+                                              /,/g,
+                                              "",
+                                            ),
+                                          );
+                                          return Number.isFinite(amount) &&
+                                            amount > 0
+                                            ? true
+                                            : "Sample price must be greater than 0";
+                                        },
+                                      })}
+                                      value={watch("priceOfSample") || ""}
+                                      onChange={(e) =>
+                                        handleIndianCurrencyChange(
+                                          "priceOfSample",
+                                          e.target.value,
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {/* Voucher extra fields: Validity */}
+                          {isVoucherCategory && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                                <Label>Validity of Voucher</Label>
+                                <Select
+                                  value={watch("validityOfVoucherValue")}
+                                  onValueChange={(v) =>
+                                    setValue("validityOfVoucherValue", v)
+                                  }
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select validity" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {Array.from(
+                                      { length: 12 },
+                                      (_, i) => i + 1,
+                                    ).map((n) => (
+                                      <SelectItem key={n} value={String(n)}>
+                                        {n} Month{n > 1 ? "s" : ""}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <p className="text-[#334155] text-xs">
+                                  Should start from the date buyer activate the
+                                  voucher after purchase.
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                        </FormGroup>
+                      )}
+                    </div>
+                  )}
+                  {variantFormOpen ? (
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                      {(editVariationIndex !== null ||
+                        productsVariations.length > 0) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            if (editVariationIndex !== null) handleCancelEdit();
+                            setAddingVariant(false);
+                          }}
+                          className={OUTLINE_BUTTON}
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        onClick={handleAddVariation}
+                        className={cn(PRIMARY_BUTTON, "sm:min-w-[200px]")}
+                        data-testid="btn-add-variation"
+                      >
+                        {editVariationIndex !== null
+                          ? isRealEstate
+                            ? "Update price"
+                            : "Update variant"
+                          : isRealEstate
+                            ? "Save price"
+                            : "Add this variant"}
+                      </Button>
+                    </div>
+                  ) : (
+                    !isRealEstate && (
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={handleCancelEdit}
-                        className="shrink-0"
+                        onClick={() => setAddingVariant(true)}
+                        className={DASHED_BUTTON}
+                        data-testid="btn-another-variation"
                       >
-                        Cancel
+                        <Plus aria-hidden /> Add another variant
                       </Button>
-                    )}
-                  </div>
-                  {productsVariations.length === 0 && (
-                    <p className="text-sm text-gray-500 mt-3">
-                      No variations added yet
-                    </p>
+                    )
                   )}
-                  {productsVariations.length > 0 && (
-                    <div className="mt-4 overflow-x-auto rounded-md border border-[#E5E8EB]">
-                      <table className="w-full border-collapse bg-white text-sm">
-                        <thead className="bg-[#F9FAFB] text-[#374151]">
-                          <tr>
-                            {showSizeColumn && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Size
-                              </th>
-                            )}
-                            {showProductColor && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Color
-                              </th>
-                            )}
-                            {activeVoucherConfig?.extraVariantColumn ===
-                              "color" && (
-                                <th className="px-3 py-2 text-center font-medium">
-                                  Color
-                                </th>
-                              )}
-                            {activeVoucherConfig?.extraVariantColumn ===
-                              "flavor" && (
-                                <th className="px-3 py-2 text-center font-medium">
-                                  Flavor
-                                </th>
-                              )}
-                            {activeVoucherConfig?.extraVariantColumn ===
-                              "offeringType" && (
-                                <th className="px-3 py-2 text-center font-medium">
-                                  Offering Type
-                                </th>
-                              )}
-                            {showDateOfEvent && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Event Date
-                              </th>
-                            )}
-                            <th className="px-3 py-2 text-center font-medium">
-                              Variant name
-                            </th>
-
-                            <th className="px-3 py-2 text-center font-medium">
-                              HSN
-                            </th>
-                            <th className="px-3 py-2 text-center font-medium">
-                              GST
-                            </th>
-                            <th className="px-3 py-2 text-center font-medium">
-                              {isVoucherCategory ? "Price / Voucher" : "MRP"}
-                            </th>
-                            {shouldUseDiscountedPrice && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Disc. MRP
-                              </th>
-                            )}
-                            <th className="px-3 py-2 text-center font-medium">
-                              Min
-                            </th>
-                            <th className="px-3 py-2 text-center font-medium">
-                              Max
-                            </th>
-                            {isVoucherCategory && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Validity
-                              </th>
-                            )}
-                            {!isVoucherCategory && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Product ID
-                              </th>
-                            )}
-                            {showSamplePriceColumn && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Sample Price
-                              </th>
-                            )}
-                            {showSampleQtyColumn && (
-                              <th className="px-3 py-2 text-center font-medium">
-                                Sample Qty
-                              </th>
-                            )}
-                            <th className="px-3 py-2 text-center font-medium">
-                              Action
-                            </th>
-                          </tr>
-                        </thead>
-
-                        <tbody className="text-center">
-                          {productsVariations.map((v, idx) => (
-                            <tr
-                              key={v.ProductIdType || idx}
-                              className="border-t border-[#E5E8EB] hover:bg-[#F9FAFB]"
-                            >
-                              {showSizeColumn && (
-                                <td className="px-3 py-2">
-                                  {formatVariationSize(v)}
-                                </td>
-                              )}
-                              {showProductColor && (
-                                <td className="px-3 py-2">
-                                  {v.ProductColor ? (
-                                    <div className="flex items-center justify-center gap-2">
-                                      <span
-                                        className="w-3 h-3 rounded-full border border-[#E5E8EB]"
-                                        style={{
-                                          backgroundColor: v.ProductColor,
-                                        }}
-                                      />
-                                      <span>{v.ProductColor}</span>
-                                    </div>
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                              )}
-                              {activeVoucherConfig?.extraVariantColumn ===
-                                "color" && (
-                                  <td className="px-3 py-2">
-                                    {v.ProductColor ? (
-                                      <div className="flex items-center justify-center gap-2">
-                                        <span
-                                          className="w-3 h-3 rounded-full border border-[#E5E8EB]"
-                                          style={{
-                                            backgroundColor: v.ProductColor,
-                                          }}
-                                        />
-                                        <span>{v.ProductColor}</span>
-                                      </div>
-                                    ) : (
-                                      "—"
-                                    )}
-                                  </td>
-                                )}
-                              {activeVoucherConfig?.extraVariantColumn ===
-                                "flavor" && (
-                                  <td className="px-3 py-2">{v.Flavor || "—"}</td>
-                                )}
-                              {activeVoucherConfig?.extraVariantColumn ===
-                                "offeringType" && (
-                                  <td className="px-3 py-2">
-                                    {v.OfferingType || "—"}
-                                  </td>
-                                )}
-                              {showDateOfEvent && (
-                                <td className="px-3 py-2">
-                                  {v.DateOfTheEvent || "—"}
-                                </td>
-                              )}
-                              <td className="px-3 py-2 font-medium text-[#111827]">
-                                {v.VariantName?.trim() || "—"}
-                              </td>
-
-                              <td className="px-3 py-2">{v.HSN || "—"}</td>
-                              <td className="px-3 py-2">
-                                {v.GST ? `${v.GST}%` : "—"}
-                              </td>
-                              <td className="px-3 py-2 font-medium">
-                                {v.PricePerUnit
-                                  ? `${Number(v.PricePerUnit).toLocaleString("en-IN")}`
-                                  : "—"}
-                              </td>
-                              {shouldUseDiscountedPrice && (
-                                <td className="px-3 py-2 font-medium">
-                                  {v.DiscountedPrice
-                                    ? `${Number(v.DiscountedPrice).toLocaleString("en-IN")}`
-                                    : "—"}
-                                </td>
-                              )}
-                              <td className="px-3 py-2">
-                                {v.MinOrderQuantity ?? "—"}
-                              </td>
-                              <td className="px-3 py-2">
-                                {v.MaxOrderQuantity ?? "—"}
-                              </td>
-                              {isVoucherCategory && (
-                                <td className="px-3 py-2">
-                                  {v.validityOfVoucherValue
-                                    ? `${v.validityOfVoucherValue} Month${v.validityOfVoucherValue > 1 ? "s" : ""}`
-                                    : "—"}
-                                </td>
-                              )}
-                              {!isVoucherCategory && (
-                                <td className="px-3 py-2">
-                                  {v.ProductIdType || "—"}
-                                </td>
-                              )}
-                              {showSamplePriceColumn && (
-                                <td className="px-3 py-2">
-                                  {v.SamplePrice
-                                    ? `${Number(v.SamplePrice).toLocaleString("en-IN")}`
-                                    : ""}
-                                </td>
-                              )}
-                              {showSampleQtyColumn && (
-                                <td className="px-3 py-2">
-                                  {v.SampleQty
-                                    ? `${Number(v.SampleQty).toLocaleString("en-IN")}`
-                                    : ""}
-                                </td>
-                              )}
-                              <td className="px-3 py-2 text-center">
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleEditVariation(idx)}
-                                    className="text-[#6B7A99] hover:text-[#C64091] px-2 py-1 text-xs font-medium rounded border border-[#E5E8EB] hover:border-[#C64091]"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveVariation(idx)}
-                                    className="text-[#6B7A99] hover:text-[#C64091] p-1"
-                                    aria-label="Remove variation"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
+                </FormCard>
 
                 {/* Mobility Registration & Compliance Details – only when hasRegistrationProcess === 'Yes' */}
                 {category === "mobility" &&
                   productData?.HasRegistrationProcess === "Yes" && (
-                    <>
-                      <Divider />
-                      <div className="space-y-4 pt-4 pb-4">
-                        <h3 className="text-base font-semibold text-[#111827]">
-                          Registration & Compliance Details
-                        </h3>
-                        <p className="text-sm text-[#6B7A99]">
-                          Provide registration, insurance, and tax details for
-                          this mobility product
-                        </p>
-
-                        <div className="space-y-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="registrationDetails">
-                              Registration Details{" "}
-                              <span className="text-red-500">*</span>
-                            </Label>
-                            <Textarea
-                              id="registrationDetails"
-                              placeholder="Enter registration requirements and process details..."
-                              rows={3}
-                              {...register("registrationDetails", {
-                                validate: (value) => {
-                                  if (
-                                    category === "mobility" &&
-                                    productData?.HasRegistrationProcess ===
+                    <FormCard
+                      icon={FileText}
+                      title="Registration & Compliance Details"
+                      desc="Provide registration, insurance, and tax details for this mobility product"
+                    >
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                          <Label htmlFor="registrationDetails">
+                            Registration Details{" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <Textarea
+                            id="registrationDetails"
+                            placeholder="Enter registration requirements and process details..."
+                            rows={3}
+                            {...register("registrationDetails", {
+                              validate: (value) => {
+                                if (
+                                  category === "mobility" &&
+                                  productData?.HasRegistrationProcess ===
                                     "Yes" &&
-                                    !value?.trim()
-                                  ) {
-                                    return "Registration details are required";
-                                  }
-                                  return true;
-                                },
-                              })}
-                            />
-                            {errors.registrationDetails && (
-                              <p className="text-sm text-red-500">
-                                {errors.registrationDetails.message}
-                              </p>
-                            )}
-                          </div>
+                                  !value?.trim()
+                                ) {
+                                  return "Registration details are required";
+                                }
+                                return true;
+                              },
+                            })}
+                          />
+                          {errors.registrationDetails && (
+                            <p className="text-sm text-red-600">
+                              {errors.registrationDetails.message}
+                            </p>
+                          )}
+                        </div>
 
-                          <div className="space-y-2">
-                            <Label htmlFor="insuranceDetails">
-                              Insurance Details{" "}
-                              <span className="text-red-500">*</span>
-                            </Label>
-                            <Textarea
-                              id="insuranceDetails"
-                              placeholder="Enter insurance requirements and coverage details..."
-                              rows={3}
-                              {...register("insuranceDetails", {
-                                validate: (value) => {
-                                  if (
-                                    category === "mobility" &&
-                                    productData?.HasRegistrationProcess ===
+                        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                          <Label htmlFor="insuranceDetails">
+                            Insurance Details{" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <Textarea
+                            id="insuranceDetails"
+                            placeholder="Enter insurance requirements and coverage details..."
+                            rows={3}
+                            {...register("insuranceDetails", {
+                              validate: (value) => {
+                                if (
+                                  category === "mobility" &&
+                                  productData?.HasRegistrationProcess ===
                                     "Yes" &&
-                                    !value?.trim()
-                                  ) {
-                                    return "Insurance details are required";
-                                  }
-                                  return true;
-                                },
-                              })}
-                            />
-                            {errors.insuranceDetails && (
-                              <p className="text-sm text-red-500">
-                                {errors.insuranceDetails.message}
-                              </p>
-                            )}
-                          </div>
+                                  !value?.trim()
+                                ) {
+                                  return "Insurance details are required";
+                                }
+                                return true;
+                              },
+                            })}
+                          />
+                          {errors.insuranceDetails && (
+                            <p className="text-sm text-red-600">
+                              {errors.insuranceDetails.message}
+                            </p>
+                          )}
+                        </div>
 
-                          <div className="space-y-2">
-                            <Label htmlFor="taxesDetails">
-                              Taxes Details{" "}
-                              <span className="text-red-500">*</span>
-                            </Label>
-                            <Textarea
-                              id="taxesDetails"
-                              placeholder="Enter applicable taxes and related information..."
-                              rows={3}
-                              {...register("taxesDetails", {
-                                validate: (value) => {
-                                  if (
-                                    category === "mobility" &&
-                                    productData?.HasRegistrationProcess ===
+                        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                          <Label htmlFor="taxesDetails">
+                            Taxes Details{" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <Textarea
+                            id="taxesDetails"
+                            placeholder="Enter applicable taxes and related information..."
+                            rows={3}
+                            {...register("taxesDetails", {
+                              validate: (value) => {
+                                if (
+                                  category === "mobility" &&
+                                  productData?.HasRegistrationProcess ===
                                     "Yes" &&
-                                    !value?.trim()
-                                  ) {
-                                    return "Taxes details are required";
-                                  }
-                                  return true;
-                                },
-                              })}
-                            />
-                            {errors.taxesDetails && (
-                              <p className="text-sm text-red-500">
-                                {errors.taxesDetails.message}
-                              </p>
-                            )}
-                          </div>
+                                  !value?.trim()
+                                ) {
+                                  return "Taxes details are required";
+                                }
+                                return true;
+                              },
+                            })}
+                          />
+                          {errors.taxesDetails && (
+                            <p className="text-sm text-red-600">
+                              {errors.taxesDetails.message}
+                            </p>
+                          )}
                         </div>
                       </div>
-                    </>
+                    </FormCard>
                   )}
 
                 {/* Product Pickup Location */}
                 {hasLocationDetails && (
-                  <>
-                    <Divider />
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-base font-semibold text-[#111827]">
-                        {isRealEstate ? "Property location" : "Product Pickup Location"}
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <Label>
-                            Pincode <span className="text-red-500">*</span>
-                          </Label>
-                          <Input
-                            placeholder="Enter 6-digit pincode"
-                            maxLength={6}
-                            value={locationDetails.pincode}
-                            onChange={(e) => {
-                              const v = e.target.value.replace(/\D/g, "");
-                              setLocationDetails((prev) => ({
-                                ...prev,
-                                pincode: v,
-                              }));
-                              // Invalidate a pending lookup as soon as the user
-                              // edits the pincode, so stale results cannot replace
-                              // the location for the latest value.
-                              pincodeLookupRequestRef.current += 1;
-                              if (v.length === 6) void handlePincodeLookup(v);
-                            }}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Region</Label>
-                          <Select
-                            value={locationDetails.region}
-                            onValueChange={(v) =>
-                              setLocationDetails((prev) => ({
-                                ...prev,
-                                region: v,
-                              }))
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select region" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="North">North</SelectItem>
-                              <SelectItem value="South">South</SelectItem>
-                              <SelectItem value="East">East</SelectItem>
-                              <SelectItem value="West">West</SelectItem>
-                              <SelectItem value="Central">Central</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>State</Label>
-                          <Select
-                            value={locationDetails.state}
-                            onValueChange={(v) =>
-                              setLocationDetails((prev) => ({
-                                ...prev,
-                                state: v,
-                              }))
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select state" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {StateData?.map((s, i) => (
-                                <SelectItem key={i} value={s.name}>
-                                  {s.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>City</Label>
-                          <Input
-                            list="product-pickup-city-options"
-                            placeholder={
-                              locationDetails.state
-                                ? "Select or enter city"
-                                : "City is filled from pincode"
-                            }
-                            value={locationDetails.city}
-                            onChange={(e) =>
-                              setLocationDetails((prev) => ({
-                                ...prev,
-                                city: e.target.value,
-                              }))
-                            }
-                          />
-                          <datalist id="product-pickup-city-options">
-                            {(Array.isArray(cityArray) ? cityArray : [])
-                              .filter((city) => city && city !== "All cities")
-                              .map((city) => (
-                                <option key={city} value={city} />
-                              ))}
-                          </datalist>
-                        </div>
-                        <div className="space-y-2 md:col-span-2">
-                          <Label>Landmark</Label>
-                          <Input
-                            placeholder="Eg. Near Metro Station"
-                            value={locationDetails.landmark}
-                            onChange={(e) =>
-                              setLocationDetails((prev) => ({
-                                ...prev,
-                                landmark: e.target.value,
-                              }))
-                            }
-                          />
-                        </div>
+                  <FormCard
+                    icon={MapPin}
+                    title={
+                      isRealEstate
+                        ? "Property location"
+                        : "Product Pickup Location"
+                    }
+                    desc="Enter the pincode and we fill in the region, state and city."
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label htmlFor="pickup-pincode">
+                          Pincode <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="pickup-pincode"
+                          inputMode="numeric"
+                          placeholder="Enter 6-digit pincode"
+                          maxLength={6}
+                          value={locationDetails.pincode}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/\D/g, "");
+                            setLocationDetails((prev) => ({
+                              ...prev,
+                              pincode: v,
+                            }));
+                            // Invalidate a pending lookup as soon as the user
+                            // edits the pincode, so stale results cannot replace
+                            // the location for the latest value.
+                            pincodeLookupRequestRef.current += 1;
+                            if (v.length === 6) void handlePincodeLookup(v);
+                          }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label>Region</Label>
+                        <Select
+                          value={locationDetails.region}
+                          onValueChange={(v) =>
+                            setLocationDetails((prev) => ({
+                              ...prev,
+                              region: v,
+                            }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select region" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="North">North</SelectItem>
+                            <SelectItem value="South">South</SelectItem>
+                            <SelectItem value="East">East</SelectItem>
+                            <SelectItem value="West">West</SelectItem>
+                            <SelectItem value="Central">Central</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label>State</Label>
+                        <Select
+                          value={locationDetails.state}
+                          onValueChange={(v) =>
+                            setLocationDetails((prev) => ({
+                              ...prev,
+                              state: v,
+                            }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select state" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {StateData?.map((s, i) => (
+                              <SelectItem key={i} value={s.name}>
+                                {s.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label>City</Label>
+                        <Input
+                          list="product-pickup-city-options"
+                          placeholder={
+                            locationDetails.state
+                              ? "Select or enter city"
+                              : "City is filled from pincode"
+                          }
+                          value={locationDetails.city}
+                          onChange={(e) =>
+                            setLocationDetails((prev) => ({
+                              ...prev,
+                              city: e.target.value,
+                            }))
+                          }
+                        />
+                        <datalist id="product-pickup-city-options">
+                          {(Array.isArray(cityArray) ? cityArray : [])
+                            .filter((city) => city && city !== "All cities")
+                            .map((city) => (
+                              <option key={city} value={city} />
+                            ))}
+                        </datalist>
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 md:col-span-2">
+                        <Label>Landmark</Label>
+                        <Input
+                          placeholder="Eg. Near Metro Station"
+                          value={locationDetails.landmark}
+                          onChange={(e) =>
+                            setLocationDetails((prev) => ({
+                              ...prev,
+                              landmark: e.target.value,
+                            }))
+                          }
+                        />
                       </div>
                     </div>
-                  </>
+                  </FormCard>
                 )}
 
                 {/* Manufacturing & Expiry Dates – for electronics, fmcg, officesupply, mobility, restaurant, others */}
@@ -4378,11 +4507,7 @@ export const ProductInfo = ({ category }) => {
                     "others",
                     "lifestyle",
                   ].includes(category) && (
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-base font-semibold text-[#111827]">
-                        Product Dates
-                      </h3>
-
+                    <FormCard icon={CalendarDays} title="Product Dates" desc="">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
                         {/* Row 1 / mobile: manufacturing label */}
                         <div className="md:col-start-1 md:row-start-1">
@@ -4441,10 +4566,15 @@ export const ProductInfo = ({ category }) => {
                               ref={expiryDateInputRef}
                               type="date"
                               className="w-full"
-                              min={toInputDateValue(manufacturingDate) || format(new Date(), "yyyy-MM-dd")}
+                              min={
+                                toInputDateValue(manufacturingDate) ||
+                                format(new Date(), "yyyy-MM-dd")
+                              }
                               defaultValue={toInputDateValue(expiryDate)}
                               onChange={(e) => {
-                                const parsedDate = parseInputDate(e.target.value);
+                                const parsedDate = parseInputDate(
+                                  e.target.value,
+                                );
                                 if (parsedDate) setExpiryDate(parsedDate);
                               }}
                               onBlur={(e) => {
@@ -4454,287 +4584,274 @@ export const ProductInfo = ({ category }) => {
                           )}
                         </div>
                       </div>
-                    </div>
+                    </FormCard>
                   )}
 
-                <Divider />
                 {/* Additional Cost */}
                 {hasOtherCosts && (
-                  <div className="space-y-4 pt-4 ">
-                    <h3 className="text-base font-semibold text-[#111827]">
-                      Additional Cost{" "}
-                      <span className="text-sm font-normal text-[#6B7A99]">
-                        (Additional cost is not mandatory)
-                      </span>
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <div className="space-y-2">
-                        <Label>Applicable On</Label>
-                        <Select
-                          value={otherCostForm.AdCostApplicableOn}
-                          onValueChange={(v) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              AdCostApplicableOn: v,
-                            }))
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="All">One Time Cost</SelectItem>
-                            <SelectItem value="PerUnit">Per Unit</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Cost Price</Label>
-                        <Input
-                          type="number"
-                          placeholder="0"
-                          value={otherCostForm.CostPrice}
-                          onChange={(e) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              CostPrice: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Currency</Label>
-                        <Select
-                          value={otherCostForm.currencyType}
-                          onValueChange={(v) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              currencyType: v,
-                            }))
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="₹">INR (₹)</SelectItem>
-                            <SelectItem value="BXITokens">
-                              Trade Credits{" "}
-                              <img
-                                src={bxitoken}
-                                alt="Trade Credits"
-                                className="w-4 h-4 inline-block ml-1"
-                              />
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>
-                          HSN ({hsnLengthLabel(requiredHsnLength, { isAdmin })})
-                        </Label>
-                        <Input
-                          placeholder={
-                            isAdmin || requiredHsnLength !== 6
-                              ? "e.g. 9983"
-                              : "e.g. 998346"
-                          }
-                          maxLength={hsnMaxLength}
-                          value={otherCostForm.AdCostHSN}
-                          onChange={(e) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              AdCostHSN: sanitizeHsnInput(
-                                e.target.value,
-                                hsnMaxLength,
-                              ),
-                            }))
-                          }
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>GST %</Label>
-                        <Select
-                          value={String(otherCostForm.AdCostGST)}
-                          onValueChange={(v) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              AdCostGST: Number(v),
-                            }))
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {LISTING_GST_RATE_OPTIONS.map((n) => (
-                              <SelectItem key={n} value={n}>
-                                {formatListingGstPercentLabel(n)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2 md:col-span-2">
-                        <Label>Reason of Cost</Label>
-                        <Input
-                          placeholder="Describe the cost"
-                          value={otherCostForm.ReasonOfCost}
-                          onChange={(e) =>
-                            setOtherCostForm((prev) => ({
-                              ...prev,
-                              ReasonOfCost: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                      <div className="flex items-end gap-2">
-                        <Button
-                          type="button"
-                          onClick={handleAddOtherCost}
-                          className="w-full"
-                        >
-                          {editOtherCostIndex !== null
-                            ? "Update Additional Cost"
-                            : "Add Additional Cost"}
-                        </Button>
-                        {editOtherCostIndex !== null && (
+                  <FormCard
+                    icon={ReceiptText}
+                    title="Additional Cost"
+                    desc="Packaging, delivery or any other charge. Additional cost is not mandatory."
+                    aside={<OptionalTag />}
+                  >
+                    {otherCosts.length > 0 && (
+                      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                        {otherCosts.map((oc, idx) => (
+                          <SavedRow
+                            key={idx}
+                            testId="other-cost-row"
+                            title={oc.ReasonOfCost}
+                            price={
+                              oc.currencyType === "BXITokens" ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <img
+                                    src={bxitoken}
+                                    alt="Trade Credits"
+                                    className="h-4 w-4"
+                                  />
+                                  {formatAmount(oc.CostPrice)}
+                                </span>
+                              ) : (
+                                `₹${formatAmount(oc.CostPrice)}`
+                              )
+                            }
+                            facts={[
+                              [
+                                "Applicable On",
+                                oc.AdCostApplicableOn === "All"
+                                  ? "One Time"
+                                  : "Per Unit",
+                              ],
+                              ["HSN", oc.AdCostHSN],
+                              ["GST", `${oc.AdCostGST}%`],
+                            ]}
+                            active={editOtherCostIndex === idx}
+                            onEdit={() => handleEditOtherCost(idx)}
+                            onRemove={() => handleRemoveOtherCost(idx)}
+                            removeLabel="Remove additional cost"
+                          />
+                        ))}
+                      </ul>
+                    )}
+                    {addingCost || editOtherCostIndex !== null ? (
+                      <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <Label>Applicable On</Label>
+                            <Select
+                              value={otherCostForm.AdCostApplicableOn}
+                              onValueChange={(v) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  AdCostApplicableOn: v,
+                                }))
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="All">
+                                  One Time Cost
+                                </SelectItem>
+                                <SelectItem value="PerUnit">
+                                  Per Unit
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <Label>Cost Price</Label>
+                            <Input
+                              type="number"
+                              placeholder="0"
+                              value={otherCostForm.CostPrice}
+                              onChange={(e) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  CostPrice: e.target.value,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <Label>Currency</Label>
+                            <Select
+                              value={otherCostForm.currencyType}
+                              onValueChange={(v) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  currencyType: v,
+                                }))
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="₹">INR (₹)</SelectItem>
+                                <SelectItem value="BXITokens">
+                                  Trade Credits{" "}
+                                  <img
+                                    src={bxitoken}
+                                    alt="Trade Credits"
+                                    className="w-4 h-4 inline-block ml-1"
+                                  />
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <Label>
+                              HSN (
+                              {hsnLengthLabel(requiredHsnLength, { isAdmin })})
+                            </Label>
+                            <Input
+                              placeholder={
+                                isAdmin || requiredHsnLength !== 6
+                                  ? "e.g. 9983"
+                                  : "e.g. 998346"
+                              }
+                              maxLength={hsnMaxLength}
+                              value={otherCostForm.AdCostHSN}
+                              onChange={(e) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  AdCostHSN: sanitizeHsnInput(
+                                    e.target.value,
+                                    hsnMaxLength,
+                                  ),
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                            <Label>GST %</Label>
+                            <Select
+                              value={String(otherCostForm.AdCostGST)}
+                              onValueChange={(v) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  AdCostGST: Number(v),
+                                }))
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {LISTING_GST_RATE_OPTIONS.map((n) => (
+                                  <SelectItem key={n} value={n}>
+                                    {formatListingGstPercentLabel(n)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 md:col-span-2 lg:col-span-1">
+                            <Label>Reason of Cost</Label>
+                            <Input
+                              placeholder="Describe the cost"
+                              value={otherCostForm.ReasonOfCost}
+                              onChange={(e) =>
+                                setOtherCostForm((prev) => ({
+                                  ...prev,
+                                  ReasonOfCost: e.target.value,
+                                }))
+                              }
+                            />
+                          </div>
+                        </div>
+                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                           <Button
                             type="button"
                             variant="outline"
                             onClick={() => {
                               setEditOtherCostIndex(null);
                               setOtherCostForm({ ...emptyOtherCostForm });
+                              setAddingCost(false);
                             }}
-                            className="shrink-0"
+                            className={OUTLINE_BUTTON}
                           >
                             Cancel
                           </Button>
-                        )}
-                      </div>
-                    </div>
-                    {otherCosts.length === 0 && (
-                      <p className="text-sm text-gray-500 mt-3">
-                        No additional costs added yet.
-                      </p>
+                          <Button
+                            type="button"
+                            onClick={handleAddOtherCost}
+                            className={PRIMARY_BUTTON}
+                          >
+                            {editOtherCostIndex !== null
+                              ? "Update Additional Cost"
+                              : "Add Additional Cost"}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAddingCost(true)}
+                        className={DASHED_BUTTON}
+                        data-testid="btn-open-cost"
+                      >
+                        <Plus aria-hidden />
+                        {otherCosts.length > 0
+                          ? "Add another cost"
+                          : "Add a cost"}
+                      </Button>
                     )}
-                    {otherCosts.length > 0 && (
-                      <div className="mt-4 overflow-x-auto rounded-md border border-[#E5E8EB]">
-                        <table className="w-full border-collapse bg-white text-sm">
-                          <thead className="bg-[#F9FAFB] text-[#374151]">
-                            <tr>
-                              <th className="px-3 py-2 text-center font-medium">
-                                Applicable On
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                Cost Price
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                Currency
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                HSN
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                GST
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                Reason
-                              </th>
-                              <th className="px-3 py-2 text-center font-medium">
-                                Action
-                              </th>
-                            </tr>
-                          </thead>
-
-                          <tbody className="text-center">
-                            {otherCosts.map((oc, idx) => (
-                              <tr
-                                key={idx}
-                                className="border-t border-[#E5E8EB] hover:bg-[#F9FAFB]"
-                              >
-                                <td className="px-3 py-2">
-                                  {oc.AdCostApplicableOn === "All"
-                                    ? "One Time"
-                                    : "Per Unit"}
-                                </td>
-
-                                <td className="px-3 py-2 font-medium">
-                                  {oc.CostPrice}
-                                </td>
-
-                                <td className="px-3 py-2">
-                                  {oc.currencyType === "BXITokens" ? (
-                                    <img
-                                      src={bxitoken}
-                                      alt="BXI Token"
-                                      className="w-4 h-4 inline-block ml-1"
-                                    />
-                                  ) : (
-                                    "₹"
-                                  )}
-                                </td>
-
-                                <td className="px-3 py-2">{oc.AdCostHSN}</td>
-
-                                <td className="px-3 py-2">{oc.AdCostGST}%</td>
-
-                                <td className="px-3 py-2 max-w-[250px] truncate">
-                                  {oc.ReasonOfCost}
-                                </td>
-
-                                <td className="px-3 py-2 text-center">
-                                  <div className="inline-flex items-center gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleEditOtherCost(idx)}
-                                      className="text-[#6B7A99] hover:text-[#C64091] px-2 py-1 text-xs font-medium rounded border border-[#E5E8EB] hover:border-[#C64091]"
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveOtherCost(idx)}
-                                      className="text-[#6B7A99] hover:text-[#C64091] p-1"
-                                      aria-label="Remove additional cost"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
+                  </FormCard>
                 )}
 
-                <Divider />
                 {/* Product Features */}
                 {hasFeatures && (
-                  <div className="space-y-4 pt-4">
-                    {/* Header */}
-                    <div>
-                      <h3 className="text-base font-semibold text-[#111827]">
-                        {isVoucherCategory
-                          ? "Voucher Features"
-                          : "Product Features"}
-                      </h3>
-                      <p className="text-sm font-normal text-[#6B7A99]">
-                        Select the best features that describe your
-                        brand/product.
-                        <span className="block">
-                          (The more features you write, the more you are
-                          discovered)
-                        </span>
-                      </p>
+                  <FormCard
+                    icon={Sparkles}
+                    title={
+                      isVoucherCategory
+                        ? "Voucher Features"
+                        : "Product Features"
+                    }
+                    desc="Select the best features that describe your brand/product. The more features you write, the more you are discovered."
+                    aside={
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-md px-2 text-xs font-semibold leading-6",
+                          featureList.length >= PRODUCT_FEATURE_MIN
+                            ? "bg-[#DCFCE7] text-[#15803D]"
+                            : "bg-[#FEF3C7] text-[#92400E]",
+                        )}
+                      >
+                        {featureList.length >= PRODUCT_FEATURE_MIN
+                          ? `${featureList.length} added`
+                          : `${featureList.length} of ${PRODUCT_FEATURE_MIN} needed`}
+                      </span>
+                    }
+                  >
+                    <div
+                      aria-hidden
+                      className="grid gap-1.5"
+                      style={{
+                        gridTemplateColumns: `repeat(${PRODUCT_FEATURE_MIN}, 1fr)`,
+                      }}
+                    >
+                      {Array.from({ length: PRODUCT_FEATURE_MIN }, (_, i) => (
+                        <span
+                          key={i}
+                          className={cn(
+                            "h-1.5 rounded-full",
+                            i < featureList.length
+                              ? "bg-[#C64091]"
+                              : "bg-[#E2E8F0]",
+                          )}
+                        />
+                      ))}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4">
                       {featureOptions.length > 0 ? (
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                           <Label className="text-sm font-medium">
                             Select Best Features
                           </Label>
@@ -4770,7 +4887,7 @@ export const ProductInfo = ({ category }) => {
                           </Select>
                         </div>
                       ) : (
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                           <Label className="text-sm font-medium">
                             Feature Name
                           </Label>
@@ -4782,9 +4899,10 @@ export const ProductInfo = ({ category }) => {
                         </div>
                       )}
 
-                      <div className="space-y-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
                         <Label className="text-sm font-medium">
-                          Feature Description *
+                          Feature Description{" "}
+                          <span className="text-red-500">*</span>
                         </Label>
                         <Input
                           ref={descriptionRef}
@@ -4806,155 +4924,132 @@ export const ProductInfo = ({ category }) => {
                             !selectedFeature ||
                             !featureDescription?.trim()
                           }
-                          className="w-full"
+                          className={cn(PRIMARY_BUTTON, "w-full")}
                         >
                           Add Feature
                         </Button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-[#6B7A99]">
-                        Minimum {PRODUCT_FEATURE_MIN} required • Max{" "}
-                        {PRODUCT_FEATURE_MAX}
-                      </p>
-
-                      <span
-                        className={`px-3 py-1 text-xs font-medium rounded-full
-                  ${featureList.length >= PRODUCT_FEATURE_MIN
-                            ? "bg-green-100 text-green-700"
-                            : "bg-yellow-100 text-yellow-700"
-                          }`}
-                      >
-                        {featureList.length}/{PRODUCT_FEATURE_MAX}
-                      </span>
-                    </div>
-
-                    {featureList.length > 0 ? (
-                      <div className="space-y-3">
+                    {featureList.length > 0 && (
+                      <ul className="grid gap-3 md:grid-cols-2">
                         {featureList.map((f, idx) => (
-                          <div
+                          <li
                             key={idx}
-                            className="flex items-start justify-between gap-3 rounded-lg border border-[#E5E8EB] bg-[#F9FAFB] px-4 mb-2 mt-2 py-3 hover:shadow-sm transition"
+                            className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] px-4 py-3"
                           >
-                            <div>
-                              <p className="font-medium text-[#111827]">
+                            <div className="min-w-0">
+                              <p className="break-words text-sm font-semibold text-[#0F172A]">
                                 {f.name}
                               </p>
                               {f.description && f.description !== f.name && (
-                                <p className="text-sm text-[#6B7A99] mt-1">
+                                <p className="mt-0.5 break-words text-[13px] leading-5 text-[#334155]">
                                   {f.description}
                                 </p>
                               )}
                             </div>
-
                             <button
                               type="button"
                               onClick={() => handleRemoveFeature(idx)}
-                              className="text-[#6B7A99] hover:text-[#C64091]"
+                              aria-label={`Remove ${f.name}`}
+                              className="shrink-0 rounded p-1 text-[#334155] hover:text-[#B91C1C]"
                             >
-                              <X className="w-4 h-4" />
+                              <X className="h-4 w-4" />
                             </button>
-                          </div>
+                          </li>
                         ))}
-                      </div>
-                    ) : (
-                      <div className="rounded-md border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">
-                        No features added yet. Add at least{" "}
-                        {PRODUCT_FEATURE_MIN} features.
-                      </div>
+                      </ul>
                     )}
-                  </div>
+                  </FormCard>
                 )}
 
                 {/* Tags – voucher categories */}
                 {isVoucherCategory && (
-                  <>
-                    <Divider />
-                    <div className="space-y-4 pt-4">
-                      <h3 className="text-base font-semibold text-[#111827]">
-                        Tags{" "}
-                        <span className="text-sm font-normal text-[#6B7A99]">
-                          (Keywords that improve search visibility)
-                        </span>{" "}
-                        <span className="text-red-500">*</span>
-                      </h3>
-                      <div className="flex gap-2">
-                        <Input
-                          placeholder="Enter a tag (max 15 chars)"
-                          maxLength={15}
-                          value={tagInput}
-                          onChange={(e) => setTagInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              const t = tagInput.trim();
-                              if (t && !tags.includes(t)) {
-                                setTags((prev) => [...prev, t]);
-                                setTagInput("");
-                              }
-                            }
-                          }}
-                        />
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => {
+                  <FormCard
+                    icon={Tag}
+                    title={
+                      <>
+                        Tags <span className="text-red-500">*</span>
+                      </>
+                    }
+                    desc="Keywords that improve search visibility"
+                  >
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter a tag (max 15 chars)"
+                        maxLength={15}
+                        value={tagInput}
+                        onChange={(e) => setTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
                             const t = tagInput.trim();
                             if (t && !tags.includes(t)) {
                               setTags((prev) => [...prev, t]);
                               setTagInput("");
                             }
-                          }}
-                          disabled={
-                            !tagInput.trim() || tags.includes(tagInput.trim())
                           }
-                        >
-                          <Tag className="w-4 h-4 mr-1" /> Add
-                        </Button>
-                      </div>
-                      {tags.length === 0 && (
-                        <p className="text-sm text-[#6B7A99]">
-                          Add at least one tag to continue.
-                        </p>
-                      )}
-                      {tags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {tags.map((t, i) => (
-                            <div
-                              key={i}
-                              className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FCE7F3] to-[#FDE2F2] text-[#9D174D] text-sm font-medium border border-[#F9A8D4] shadow-sm transition-all duration-200 hover:shadow-md hover:scale-[1.03]"
-                            >
-                              <span className="truncate max-w-[140px]">
-                                {t}
-                              </span>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setTags((prev) =>
-                                    prev.filter((_, idx) => idx !== i),
-                                  )
-                                }
-                                className="flex items-center justify-center w-5 h-5 rounded-full bg-white/60 text-[#C64091] transition-all duration-200 hover:bg-red-100 hover:text-red-600"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={OUTLINE_BUTTON}
+                        onClick={() => {
+                          const t = tagInput.trim();
+                          if (t && !tags.includes(t)) {
+                            setTags((prev) => [...prev, t]);
+                            setTagInput("");
+                          }
+                        }}
+                        disabled={
+                          !tagInput.trim() || tags.includes(tagInput.trim())
+                        }
+                      >
+                        <Tag className="w-4 h-4 mr-1" /> Add
+                      </Button>
                     </div>
-                  </>
+                    {tags.length === 0 && (
+                      <p className="text-sm text-[#334155]">
+                        Add at least one tag to continue.
+                      </p>
+                    )}
+                    {tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {tags.map((t, i) => (
+                          <div
+                            key={i}
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#FCE7F3] px-3 py-1.5 text-sm font-medium text-[#A03375]"
+                          >
+                            <span className="truncate max-w-[140px]">{t}</span>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTags((prev) =>
+                                  prev.filter((_, idx) => idx !== i),
+                                )
+                              }
+                              aria-label={`Remove ${t}`}
+                              className="hover:text-[#B91C1C]"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </FormCard>
                 )}
                 {/* Actions */}
-                <div className="flex justify-between pt-6">
+                <FormActionBar stillNeeded={stillNeeded}>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() =>
                       navigate(`/${category}/${prevPath}${id ? `/${id}` : ""}`)
                     }
+                    className={cn(OUTLINE_BUTTON, "px-3 sm:px-5")}
                     data-testid="btn-back"
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
@@ -4975,13 +5070,16 @@ export const ProductInfo = ({ category }) => {
                           !watch("insuranceDetails")?.trim() ||
                           !watch("taxesDetails")?.trim()))
                     }
-                    className="bg-[#C64091] hover:bg-[#A03375]"
+                    className={cn(
+                      PRIMARY_BUTTON,
+                      "flex-1 px-3 sm:min-w-[180px] sm:px-6 sm:flex-none",
+                    )}
                     data-testid="btn-save-next"
                   >
                     {isSubmitting ? "Saving..." : "Save & Next"}
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
-                </div>
+                </FormActionBar>
               </form>
             </div>
           </main>
@@ -4990,6 +5088,13 @@ export const ProductInfo = ({ category }) => {
     </div>
   );
 };
+
+const QUICK_PERIODS = [
+  { text: "None", value: "0", period: "Year" },
+  { text: "6 months", value: "6", period: "Month" },
+  { text: "1 year", value: "1", period: "Year" },
+  { text: "2 years", value: "2", period: "Year" },
+];
 
 // Technical Information Step – weight, dimensions, warranty, additional info
 export const TechInfo = ({ category }) => {
@@ -5170,6 +5275,53 @@ export const TechInfo = ({ category }) => {
     }
   };
 
+  const pickPeriod = (name, value, period) => {
+    setValue(`${name}Value`, value, { shouldValidate: true, shouldDirty: true });
+    setValue(`${name}Period`, period, { shouldDirty: true });
+  };
+  const addTag = (value) => {
+    const tag = value.trim();
+    if (!tag || tags.includes(tag)) return false;
+    setTags((prev) => [...prev, tag]);
+    return true;
+  };
+  const addTypedTag = () => {
+    if (addTag(currentTag)) setCurrentTag("");
+  };
+  const usedTags = tags.map((tag) => tag.toLowerCase());
+  const suggestedTags = [
+    productData?.ProductSubCategoryName,
+    getStepCategoryName(category),
+    ...(productData?.ProductFeatures || []).map((feature) => feature?.name),
+  ]
+    .map((tag) => String(tag || "").trim())
+    .filter(
+      (tag, i, all) =>
+        tag &&
+        tag.length <= 20 &&
+        !isOtherFeatureOption(tag) &&
+        !usedTags.includes(tag.toLowerCase()) &&
+        all.indexOf(tag) === i,
+    )
+    .slice(0, 6);
+
+  const isMissingNumber = (name) => {
+    const value = watch(name);
+    return value === "" || value == null || !(Number(value) >= 0);
+  };
+  const stillNeeded = [
+    ...(isRealEstate
+      ? [!realEstateDetails.amenities?.length && "an amenity"]
+      : [
+          isMissingNumber("warrantyValue") && "warranty",
+          isMissingNumber("guaranteeValue") && "guarantee",
+          !watch("weightBeforePacking") && "weight",
+          !watch("packagingInstructions")?.trim() && "packaging instructions",
+          !watch("usageInstructions")?.trim() && "instructions to use",
+        ]),
+    tags.length < 1 && "a tag",
+  ].filter(Boolean);
+
   return (
     <div
       className="min-h-screen bg-[#F8F9FA] py-4"
@@ -5183,30 +5335,36 @@ export const TechInfo = ({ category }) => {
               category={category}
               completedSteps={[1, 2]}
             />
+            <ListingPreviewCard
+              category={category}
+              name={productData?.ProductName}
+              subtitle={productData?.ProductSubtitle}
+              subcategory={productData?.ProductSubCategoryName}
+              photo={productData?.ProductImages?.[0]?.url}
+              pricing={getListingCardPrice(productData || {})}
+            />
           </aside>
 
           <main className="stepper-content">
-            <div className="form-section">
-              <h2 className="form-section-title">
-                Technical Information -{" "}
-                {category
-                  .replace(/voucher$/i, "")
-                  .charAt(0)
-                  .toUpperCase() + category.replace(/voucher$/i, "").slice(1)}
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <h2 className="font-[Inter] text-xl font-bold tracking-[-0.01em] text-[#0F172A]">
+                  Technical Information - {getStepCategoryName(category)}
+                </h2>
                 <TooltipProvider>
                   <Tooltip open={techInfoOpen} onOpenChange={setTechInfoOpen}>
                     <TooltipTrigger asChild>
                       <button
                         type="button"
                         onClick={() => setTechInfoOpen((open) => !open)}
-                        className="ml-2 inline-flex text-[#6B7A99] hover:text-[#C64091]"
+                        className="inline-flex text-[#334155] hover:text-[#C64091]"
                         aria-label="More about Technical Information"
                         aria-expanded={techInfoOpen}
                       >
                         <InfoIcon className="w-4 h-4" />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent className="w-48 text-white rounded-md p-2 text-xs leading-relaxed">
+                    <TooltipContent className="w-64 rounded-lg px-3 py-2 text-xs leading-relaxed text-white">
                       Technical Information refers to specific details and
                       specifications about a product's technical aspects,
                       packaging material, packaging size, Dimensions, logistics,
@@ -5216,9 +5374,12 @@ export const TechInfo = ({ category }) => {
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-              </h2>
+              </div>
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="grid grid-cols-[minmax(0,1fr)] gap-4"
+              >
                 {isRealEstate ? (
                   <RealEstateTechFields
                     subcategoryLabel={productData?.ProductSubCategoryName || ""}
@@ -5227,204 +5388,228 @@ export const TechInfo = ({ category }) => {
                     amenityOptions={amenityOptions}
                   />
                 ) : (
-                <>
-                {/* Warranty & Guarantee */}
-                <div className="space-y-4">
-                  <h3 className="text-base font-semibold text-[#111827]">
-                    Warranty & Guarantee
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label>
-                        Warranty <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="flex gap-2">
-                        <Input
-                          type="number"
-                          min={0}
-                          placeholder="1"
-                          {...register("warrantyValue", {
-                            required: "Warranty is required",
-                            min: 0,
-                          })}
-                          className={
-                            errors.warrantyValue ? "border-red-500" : ""
-                          }
-                        />
-                        <Select
-                          value={watch("warrantyPeriod")}
-                          onValueChange={(v) => setValue("warrantyPeriod", v)}
-                        >
-                          <SelectTrigger className="w-28">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Year">Year</SelectItem>
-                            <SelectItem value="Month">Month</SelectItem>
-                            <SelectItem value="Days">Days</SelectItem>
-                          </SelectContent>
-                        </Select>
+                  <>
+                    <FormCard
+                      icon={ShieldCheck}
+                      title="Warranty & Guarantee"
+                      desc="Not offering one? Choose None."
+                    >
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label htmlFor="warrantyValue">
+                          Warranty <span className="text-red-500">*</span>
+                        </Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="warrantyValue"
+                            type="number"
+                            min={0}
+                            placeholder="1"
+                            {...register("warrantyValue", {
+                              required: "Warranty is required",
+                              min: 0,
+                            })}
+                            className={errors.warrantyValue ? "border-red-500" : ""}
+                          />
+                          <Select
+                            value={watch("warrantyPeriod")}
+                            onValueChange={(v) => setValue("warrantyPeriod", v)}
+                          >
+                            <SelectTrigger className="w-28 shrink-0" aria-label="Warranty period">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Year">Year</SelectItem>
+                              <SelectItem value="Month">Month</SelectItem>
+                              <SelectItem value="Days">Days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {QUICK_PERIODS.map(({ text, value, period }) => (
+                            <ChoiceChip
+                              key={text}
+                              className="h-8 px-3 text-[13px]"
+                              selected={
+                                watch("warrantyValue") === value &&
+                                (value === "0" || watch("warrantyPeriod") === period)
+                              }
+                              onClick={() => pickPeriod("warranty", value, period)}
+                            >
+                              {text}
+                            </ChoiceChip>
+                          ))}
+                        </div>
+                        {errors.warrantyValue && (
+                          <p className="text-xs text-red-600">{errors.warrantyValue.message}</p>
+                        )}
                       </div>
-                      {errors.warrantyValue && (
-                        <p className="text-sm text-red-500">
-                          {errors.warrantyValue.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>
-                        Guarantee <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="flex gap-2">
-                        <Input
-                          type="number"
-                          min={0}
-                          placeholder="1"
-                          {...register("guaranteeValue", {
-                            required: "Guarantee is required",
-                            min: 0,
-                          })}
-                          className={
-                            errors.guaranteeValue ? "border-red-500" : ""
-                          }
-                        />
-                        <Select
-                          value={watch("guaranteePeriod")}
-                          onValueChange={(v) => setValue("guaranteePeriod", v)}
-                        >
-                          <SelectTrigger className="w-28">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Year">Year</SelectItem>
-                            <SelectItem value="Month">Month</SelectItem>
-                            <SelectItem value="Days">Days</SelectItem>
-                          </SelectContent>
-                        </Select>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label htmlFor="guaranteeValue">
+                          Guarantee <span className="text-red-500">*</span>
+                        </Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="guaranteeValue"
+                            type="number"
+                            min={0}
+                            placeholder="1"
+                            {...register("guaranteeValue", {
+                              required: "Guarantee is required",
+                              min: 0,
+                            })}
+                            className={errors.guaranteeValue ? "border-red-500" : ""}
+                          />
+                          <Select
+                            value={watch("guaranteePeriod")}
+                            onValueChange={(v) => setValue("guaranteePeriod", v)}
+                          >
+                            <SelectTrigger className="w-28 shrink-0" aria-label="Guarantee period">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Year">Year</SelectItem>
+                              <SelectItem value="Month">Month</SelectItem>
+                              <SelectItem value="Days">Days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {QUICK_PERIODS.map(({ text, value, period }) => (
+                            <ChoiceChip
+                              key={text}
+                              className="h-8 px-3 text-[13px]"
+                              selected={
+                                watch("guaranteeValue") === value &&
+                                (value === "0" || watch("guaranteePeriod") === period)
+                              }
+                              onClick={() => pickPeriod("guarantee", value, period)}
+                            >
+                              {text}
+                            </ChoiceChip>
+                          ))}
+                        </div>
+                        {errors.guaranteeValue && (
+                          <p className="text-xs text-red-600">{errors.guaranteeValue.message}</p>
+                        )}
                       </div>
-                      {errors.guaranteeValue && (
-                        <p className="text-sm text-red-500">
-                          {errors.guaranteeValue.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Weight before packing */}
-                <div className="space-y-4 pt-4 border-t border-[#E5E8EB]">
-                  <h3 className="text-base font-semibold text-[#111827]">
-                    Weight Before Packing (per unit)
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label>
-                        Weight <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="flex gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          placeholder="1"
-                          {...register("weightBeforePacking", {
-                            required: "Weight is required",
-                            min: 1,
-                          })}
-                          className={
-                            errors.weightBeforePacking ? "border-red-500" : ""
-                          }
-                        />
-                        <Select
-                          value={watch("weightUnit")}
-                          onValueChange={(v) => setValue("weightUnit", v)}
-                        >
-                          <SelectTrigger className="w-32">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Grams">Grams</SelectItem>
-                            <SelectItem value="KiloGrams">KiloGrams</SelectItem>
-                            <SelectItem value="ml">ml</SelectItem>
-                          </SelectContent>
-                        </Select>
                       </div>
-                      {errors.weightBeforePacking && (
-                        <p className="text-sm text-red-500">
-                          {errors.weightBeforePacking.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                    </FormCard>
 
-                {/* Packaging instructions */}
-                <div className="space-y-2 pt-4 border-t border-[#E5E8EB]">
-                  <Label>
-                    Packaging instructions{" "}
-                    <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    rows={4}
-                    placeholder="Add packaging and delivery instructions..."
-                    {...register("packagingInstructions", {
-                      required: "Packaging instructions are required",
-                    })}
-                    className={
-                      errors.packagingInstructions ? "border-red-500" : ""
-                    }
-                  />
-                  {errors.packagingInstructions && (
-                    <p className="text-sm text-red-500">
-                      {errors.packagingInstructions.message}
-                    </p>
-                  )}
-                </div>
+                    <FormCard
+                      icon={Scale}
+                      title="Weight Before Packing (per unit)"
+                      desc="The weight of one piece, without its box."
+                    >
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 md:max-w-[50%]">
+                        <Label htmlFor="weightBeforePacking">
+                          Weight <span className="text-red-500">*</span>
+                        </Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="weightBeforePacking"
+                            type="number"
+                            min={1}
+                            step="any"
+                            placeholder="1"
+                            {...register("weightBeforePacking", {
+                              required: "Weight is required",
+                              min: 1,
+                            })}
+                            className={errors.weightBeforePacking ? "border-red-500" : ""}
+                          />
+                          <Select
+                            value={watch("weightUnit")}
+                            onValueChange={(v) => setValue("weightUnit", v)}
+                          >
+                            <SelectTrigger className="w-32 shrink-0" aria-label="Weight unit">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Grams">Grams</SelectItem>
+                              <SelectItem value="KiloGrams">KiloGrams</SelectItem>
+                              <SelectItem value="ml">ml</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {errors.weightBeforePacking && (
+                          <p className="text-xs text-red-600">{errors.weightBeforePacking.message}</p>
+                        )}
+                        {watch("weightUnit") === "KiloGrams" &&
+                          Number(watch("weightBeforePacking")) > 0 &&
+                          Number(watch("weightBeforePacking")) < 1 && (
+                            <p role="status" className="text-xs text-red-600">
+                              For less than 1 kg, enter the weight in Grams.
+                            </p>
+                          )}
+                      </div>
+                    </FormCard>
 
-                {/* Usage instructions */}
-                <div className="space-y-2">
-                  <Label>
-                    Instructions to use product{" "}
-                    <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    rows={4}
-                    placeholder="Add instructions to use this product..."
-                    {...register("usageInstructions", {
-                      required: "Instructions are required",
-                    })}
-                    className={errors.usageInstructions ? "border-red-500" : ""}
-                  />
-                  {errors.usageInstructions && (
-                    <p className="text-sm text-red-500">
-                      {errors.usageInstructions.message}
-                    </p>
-                  )}
-                </div>
-                </>
+                    <FormCard
+                      icon={PackageOpen}
+                      title="Packing and use"
+                      desc="Help the buyer receive it safely and use it well."
+                    >
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label htmlFor="packagingInstructions">
+                          Packaging instructions <span className="text-red-500">*</span>
+                        </Label>
+                        <Textarea
+                          id="packagingInstructions"
+                          rows={4}
+                          placeholder="Add packaging and delivery instructions..."
+                          {...register("packagingInstructions", {
+                            required: "Packaging instructions are required",
+                          })}
+                          className={errors.packagingInstructions ? "border-red-500" : ""}
+                        />
+                        {errors.packagingInstructions && (
+                          <p className="text-xs text-red-600">{errors.packagingInstructions.message}</p>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+                        <Label htmlFor="usageInstructions">
+                          Instructions to use product <span className="text-red-500">*</span>
+                        </Label>
+                        <Textarea
+                          id="usageInstructions"
+                          rows={4}
+                          placeholder="Add instructions to use this product..."
+                          {...register("usageInstructions", {
+                            required: "Instructions are required",
+                          })}
+                          className={errors.usageInstructions ? "border-red-500" : ""}
+                        />
+                        {errors.usageInstructions && (
+                          <p className="text-xs text-red-600">{errors.usageInstructions.message}</p>
+                        )}
+                      </div>
+                      </div>
+                    </FormCard>
+                  </>
                 )}
 
                 {/* Tags (min 1) */}
-                <div className="space-y-3 pt-4 border-t border-[#E5E8EB]">
-                  <Label>
-                    Tags <span className="text-red-500">*</span>
-                  </Label>
+                <FormCard
+                  icon={Tag}
+                  title={
+                    <>
+                      Tags <span className="text-red-500">*</span>
+                    </>
+                  }
+                  desc="Words buyers may search for. Add at least one tag to continue."
+                >
                   <div className="flex gap-2">
                     <Input
+                      aria-label="Tag"
                       value={currentTag}
-                      onChange={(e) =>
-                        setCurrentTag(e.target.value.slice(0, 20))
-                      }
+                      onChange={(e) => setCurrentTag(e.target.value.slice(0, 20))}
                       onKeyDown={(e) => {
-                        if (e.key === " " && e.target.selectionStart === 0)
-                          e.preventDefault();
+                        if (e.key === " " && e.target.selectionStart === 0) e.preventDefault();
                         if (e.key === "Enter") {
                           e.preventDefault();
-                          const v = currentTag.trim();
-                          if (!v) return;
-                          if (tags.includes(v)) return;
-                          setTags((p) => [...p, v]);
-                          setCurrentTag("");
+                          addTypedTag();
                         }
                       }}
                       placeholder="Type a tag and press Enter"
@@ -5432,47 +5617,51 @@ export const TechInfo = ({ category }) => {
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-[#C64091] text-[#C64091]"
-                      onClick={() => {
-                        const v = currentTag.trim();
-                        if (!v) return;
-                        if (tags.includes(v)) return;
-                        setTags((p) => [...p, v]);
-                        setCurrentTag("");
-                      }}
+                      className={OUTLINE_BUTTON}
+                      disabled={!currentTag.trim()}
+                      onClick={addTypedTag}
                     >
                       Add
                     </Button>
                   </div>
-                  {tags.length === 0 && (
-                    <p className="text-sm text-[#6B7A99]">
-                      Add at least one tag to continue.
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {tags.map((t) => (
-                      <span
-                        key={t}
-                        className="inline-flex items-center px-3 py-1 rounded-full
-                              bg-[#FCE7F3] text-[#C64091] text-sm font-medium"
-                      >
-                        {t}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTags((p) => p.filter((x) => x !== t))
-                          }
-                          className="ml-2 text-red-500 hover:text-red-700"
+                  {tags.length > 0 && (
+                    <ul className="flex flex-wrap gap-2" aria-label="Added tags">
+                      {tags.map((t) => (
+                        <li
+                          key={t}
+                          className="inline-flex max-w-full items-center gap-2 rounded-lg bg-[#FCE7F3] px-3 py-1.5 text-sm font-medium text-[#A03375]"
                         >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                          <span className="min-w-0 break-words">{t}</span>
+                          <button
+                            type="button"
+                            onClick={() => setTags((p) => p.filter((x) => x !== t))}
+                            aria-label={`Remove ${t}`}
+                            className="hover:text-[#B91C1C]"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {suggestedTags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] text-[#334155]">Suggested:</span>
+                      {suggestedTags.map((t) => (
+                        <ChoiceChip
+                          key={t}
+                          className="inline-flex h-8 items-center gap-1 px-3 text-[13px]"
+                          onClick={() => addTag(t)}
+                        >
+                          <Plus className="h-3.5 w-3.5 text-[#C64091]" aria-hidden /> {t}
+                        </ChoiceChip>
+                      ))}
+                    </div>
+                  )}
+                </FormCard>
 
                 {/* Actions */}
-                <div className="flex justify-between pt-6">
+                <FormActionBar stillNeeded={stillNeeded}>
                   <Button
                     type="button"
                     variant="outline"
@@ -5481,6 +5670,7 @@ export const TechInfo = ({ category }) => {
                         `/${category}/${prevStepPath}${id ? `/${id}` : ""}`,
                       )
                     }
+                    className={cn(OUTLINE_BUTTON, "px-3 sm:px-5")}
                     data-testid="btn-back"
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
@@ -5507,13 +5697,13 @@ export const TechInfo = ({ category }) => {
                           !watch("packagingInstructions")?.trim() ||
                           !watch("usageInstructions")?.trim())
                     }
-                    className="bg-[#C64091] hover:bg-[#A03375]"
+                    className={cn(PRIMARY_BUTTON, "flex-1 px-3 sm:min-w-[180px] sm:flex-none sm:px-6")}
                     data-testid="btn-save-next"
                   >
                     {isSubmitting ? "Saving..." : "Save & Next"}
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
-                </div>
+                </FormActionBar>
               </form>
             </div>
           </main>
@@ -5533,7 +5723,13 @@ const RESTRICTED_ASPECT_CATEGORIES = [
 ];
 const MIN_GO_LIVE_IMAGES = 3;
 const MAX_GO_LIVE_IMAGES = 6;
-const MAX_GO_LIVE_IMAGE_SIZE_BYTES = 1 * 1024 * 1024;
+const SIZE_CHART_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const LISTING_PERIODS = [
+  { text: "30 days", days: 30 },
+  { text: "90 days", days: 90 },
+  { text: "180 days", days: 180 },
+  { text: "1 year", days: 365 },
+];
 
 function isHoardingMediaProduct(data) {
   if (!data) return false;
@@ -5547,9 +5743,6 @@ function isHoardingMediaProduct(data) {
 
 export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   useScrollToTopOnStepEnter();
-  const [goLiveInfoOpen, setGoLiveInfoOpen] = useState(false);
-  const [productImagesInfoOpen, setProductImagesInfoOpen] = useState(false);
-  const [sizeChartInfoOpen, setSizeChartInfoOpen] = useState(false);
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
@@ -5560,9 +5753,8 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   const [sizechart, setSizechart] = useState(null);
   const [sizeChartPreview, setSizeChartPreview] = useState(null);
   const [productData, setProductData] = useState(null);
-  const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
   const [failedPreviewSources, setFailedPreviewSources] = useState([]);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isPreparing, setIsPreparing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
@@ -5573,11 +5765,9 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
 
   const {
     register,
-    control,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
   } = useForm({
     defaultValues: {
       listPeriod: "",
@@ -5618,7 +5808,6 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
           .map((img) => ({ url: typeof img === "string" ? img : img?.url }))
           .filter((photo) => photo.url);
         setPhotos(saved);
-        setSelectedPreviewImage(saved[0]?.url || null);
         const existingSizeChartUrl = data?.SizeChart?.[0]?.url;
         if (existingSizeChartUrl) {
           setSizeChartPreview(existingSizeChartUrl);
@@ -5637,30 +5826,35 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
       return null;
     }
 
-    const oversized = images.filter(
-      (f) => f.size > MAX_GO_LIVE_IMAGE_SIZE_BYTES,
-    );
-    if (oversized.length > 0) {
-      const names = oversized
-        .slice(0, 2)
-        .map((f) => f.name)
-        .join(", ");
-      const more =
-        oversized.length > 2 ? ` and ${oversized.length - 2} more` : "";
-      toast.error(
-        `Image size exceeds 1MB. Please re-upload smaller image(s): ${names}${more}`,
-      );
-      return null;
-    }
-    if (images.some((f) => photos.some((p) => p.file?.name === f.name))) {
+    if (images.some((f) => photos.some((p) => p.name === f.name))) {
       toast.error("Duplicate files are not allowed");
       return null;
     }
     return images;
   };
 
-  const processFiles = (selected) => {
-    if (!productData) return;
+  /** Photos over 1 MB are made smaller here, so the seller never has to do it. */
+  const toPhotos = async (images) => {
+    setIsPreparing(true);
+    try {
+      // One by one: many large photos at once can run a phone out of memory.
+      const ready = [];
+      for (const image of images) {
+        try {
+          const file = await shrinkPhoto(image);
+          ready.push({ file, name: image.name, url: URL.createObjectURL(file) });
+        } catch (err) {
+          toast.error(err.message);
+        }
+      }
+      return ready;
+    } finally {
+      setIsPreparing(false);
+    }
+  };
+
+  const processFiles = async (selected) => {
+    if (!productData || isPreparing) return;
     const images = getValidImages(selected);
     if (!images) return;
     if (photos.length + images.length > MAX_GO_LIVE_IMAGES) {
@@ -5669,23 +5863,21 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
       );
       return;
     }
-    const added = images.map((file) => ({
-      file,
-      url: URL.createObjectURL(file),
-    }));
+    const added = await toPhotos(images);
     setPhotos((current) => [...current, ...added]);
-    if (!selectedPreviewImage) setSelectedPreviewImage(added[0].url);
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     const dropped = e.dataTransfer?.files;
-    if (dropped?.length) processFiles(dropped);
+    if (dropped?.length) void processFiles(dropped);
   };
 
   const handleFileChange = (e) => {
-    if (e.target.files?.length) processFiles(e.target.files);
+    // Copied first: clearing the input also empties its list.
+    const selected = Array.from(e.target.files ?? []);
     e.target.value = "";
+    if (selected.length) void processFiles(selected);
   };
 
   const releasePhoto = (photo) => {
@@ -5693,13 +5885,13 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   };
 
   const handleRemovePhoto = (index) => {
-    const removed = photos[index];
-    const remaining = photos.filter((_, i) => i !== index);
-    releasePhoto(removed);
-    setPhotos(remaining);
-    if (selectedPreviewImage === removed.url)
-      setSelectedPreviewImage(remaining[0]?.url || null);
+    releasePhoto(photos[index]);
+    setPhotos(photos.filter((_, i) => i !== index));
   };
+
+  /** Buyers see the first photo on the marketplace card. */
+  const handleMakeCover = (index) =>
+    setPhotos([photos[index], ...photos.filter((_, i) => i !== index)]);
 
   const handleChangePhotoClick = (index) => {
     changeIndexRef.current = index;
@@ -5707,22 +5899,25 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   };
 
   /** The new photo takes the place of the old one. */
-  const handleChangePhoto = (e) => {
+  const handleChangePhoto = async (e) => {
     const index = changeIndexRef.current;
     const images = e.target.files?.length ? getValidImages(e.target.files) : null;
     e.target.value = "";
-    if (!images || !photos[index]) return;
+    if (!images || !photos[index] || isPreparing) return;
     const replaced = photos[index];
-    const photo = { file: images[0], url: URL.createObjectURL(images[0]) };
+    const [photo] = await toPhotos(images.slice(0, 1));
+    if (!photo) return;
     releasePhoto(replaced);
-    setPhotos(photos.map((p, i) => (i === index ? photo : p)));
-    if (selectedPreviewImage === replaced.url)
-      setSelectedPreviewImage(photo.url);
+    setPhotos((current) => current.map((p) => (p === replaced ? photo : p)));
   };
 
   const handleSizeChartChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!SIZE_CHART_TYPES.includes(file.type)) {
+      toast.error("The size chart must be a JPG, PNG or WEBP image");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Size chart max 5MB");
       return;
@@ -5740,13 +5935,43 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
     if (f) handleSizeChartChange({ target: { files: [f] } });
   };
 
-  const marketplacePreviewImage = [selectedPreviewImage, photos[0]?.url]
-    .filter(Boolean)
-    .find((src) => !failedPreviewSources.includes(src));
-  const previewPrice =
-    productData?.ProductsVariantions?.[0]?.DiscountedPrice ??
-    productData?.ProductsVariantions?.[0]?.PricePerUnit ??
-    0;
+  const handleRemoveSizeChart = () => {
+    setSizechart(null);
+    setSizeChartPreview(productData?.SizeChart?.[0]?.url || null);
+  };
+
+  const coverPhoto = photos[0]?.url;
+  const daysToExpiry =
+    requiresListingPeriod && productData?.ExpiryDate
+      ? Math.floor(
+          (new Date(productData.ExpiryDate) - Date.now()) / (1000 * 3600 * 24),
+        )
+      : null;
+  const maxListingDays =
+    daysToExpiry === null ? 365 : Math.min(365, daysToExpiry);
+  const listPeriod = String(watch("listPeriod") ?? "").trim();
+  const listPeriodDays = Number(listPeriod);
+  const getListPeriodError = () => {
+    if (!requiresListingPeriod) return "";
+    if (maxListingDays < 1)
+      return "This product has expired. Please update its expiry date.";
+    if (!listPeriod) return "";
+    if (
+      Number.isInteger(listPeriodDays) &&
+      listPeriodDays >= 1 &&
+      listPeriodDays <= maxListingDays
+    )
+      return "";
+    return `Enter a whole number from 1 to ${maxListingDays}.`;
+  };
+  const listPeriodError = getListPeriodError();
+  const stillNeeded = [
+    goLiveImagesStillNeeded > 0 &&
+      `${goLiveImagesStillNeeded} ${photos.length ? "more " : ""}photo${goLiveImagesStillNeeded > 1 ? "s" : ""}`,
+    requiresListingPeriod &&
+      (!listPeriod || listPeriodError) &&
+      (maxListingDays < 1 ? "a new expiry date" : "listing period"),
+  ].filter(Boolean);
 
   const handleGoToPreview = async (data) => {
     setUploadError(null);
@@ -5844,7 +6069,7 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
         /file too large/i.test(rawMessage) ||
         err?.response?.data?.code === "LIMIT_FILE_SIZE";
       const friendlyMessage = isFileTooLarge
-        ? "One or more images exceed 1MB. Please upload smaller images and try again."
+        ? "One or more files are too large. Please choose smaller files and try again."
         : apiMessage || rawMessage || "Upload failed. Please try again.";
       setUploadError(friendlyMessage);
       toast.error(friendlyMessage);
@@ -5855,7 +6080,7 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]" data-testid="go-live-page">
+    <div className="min-h-screen py-4" data-testid="go-live-page">
       <div className="form-container">
         <div className="stepper-layout">
           <aside className="stepper-rail">
@@ -5864,430 +6089,409 @@ export const GoLive = ({ category, mediaOnlinePreviewPath }) => {
               category={category}
               completedSteps={[1, 2, 3]}
             />
+            <ListingPreviewCard
+              category={category}
+              name={productData?.ProductName}
+              subtitle={productData?.ProductSubtitle}
+              subcategory={productData?.ProductSubCategoryName}
+              photo={
+                failedPreviewSources.includes(coverPhoto) ? undefined : coverPhoto
+              }
+              onPhotoError={() =>
+                setFailedPreviewSources((prev) => [...prev, coverPhoto])
+              }
+              pricing={getListingCardPrice(productData || {})}
+              largePhoto
+            />
           </aside>
 
           <main className="stepper-content">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
-                <div className="form-section">
-                  <div className="flex items-start justify-between gap-4 mb-6">
-                    <div>
-                      <h2 className="form-section-title text-[#C64091]">
-                        Go Live - Product Images
-                      </h2>
-                      <p className="text-sm text-[#6B7A99] mt-1">
-                        Upload high-quality product images to showcase your
-                        product
-                      </p>
-                    </div>
-                    <TooltipProvider>
-                      <Tooltip open={goLiveInfoOpen} onOpenChange={setGoLiveInfoOpen}>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            onClick={() => setGoLiveInfoOpen((open) => !open)}
-                            className="text-[#6B7A99] hover:text-[#C64091]"
-                            aria-label="More about Go Live"
-                            aria-expanded={goLiveInfoOpen}
-                          >
-                            <Info className="w-5 h-5" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent className="w-48 text-white rounded-md p-2 text-xs leading-relaxed">
-                          <p>
-                            Go to preview at which something becomes available
-                            to use and purchased by other members on the
-                            platform.
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
+            <div className="mb-3 flex items-center gap-2">
+              <h2 className="font-[Inter] text-xl font-bold tracking-[-0.01em] text-[#0F172A]">
+                Go Live - Product Images
+              </h2>
+              <InfoTip label="More about Go Live">
+                Go to preview at which something becomes available to use and
+                purchased by other members on the platform.
+              </InfoTip>
+            </div>
 
-                  <form
-                    onSubmit={handleSubmit(handleGoToPreview)}
-                    className="space-y-6"
+            <form
+              noValidate
+              onSubmit={handleSubmit(handleGoToPreview)}
+              className="grid grid-cols-[minmax(0,1fr)] gap-4"
+            >
+              {loadFailed && (
+                <p role="alert" className={ERROR_BOX}>
+                  We could not load this listing. Please refresh the page.
+                </p>
+              )}
+
+              <FormCard
+                icon={ImageIcon}
+                title={
+                  <span>
+                    Product Images <span className="text-red-500">*</span>{" "}
+                    <InfoTip label="More about Product Images">
+                      Mandatory Photos: Please upload 3 clear product photos
+                      with a white background, high resolution, including both
+                      close and distant views. If the product is on display or
+                      shown in use, kindly include those views as well.
+                    </InfoTip>
+                  </span>
+                }
+                desc="Upload high-quality product images to showcase your product"
+                aside={
+                  <span
+                    data-testid="photo-count"
+                    className={cn(
+                      "shrink-0 rounded-md px-2 text-xs font-semibold leading-6",
+                      goLiveImagesStillNeeded > 0
+                        ? "bg-[#FEF3C7] text-[#92400E]"
+                        : "bg-[#DCFCE7] text-[#15803D]",
+                    )}
                   >
-                    <div>
-                      <Label className="text-base font-semibold flex items-center gap-1">
-                        Product Images <span className="text-red-500">*</span>
-                        <TooltipProvider>
-                          <Tooltip open={productImagesInfoOpen} onOpenChange={setProductImagesInfoOpen}>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                onClick={() => setProductImagesInfoOpen((open) => !open)}
-                                className="text-[#6B7A99] hover:text-[#C64091]"
-                                aria-label="More about Product Images"
-                                aria-expanded={productImagesInfoOpen}
-                              >
-                                <Info className="w-4 h-4" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-48 text-white rounded-md p-2 text-xs leading-relaxed">
-                              Mandatory Photos: Please upload 3 clear product
-                              photos with a white background, high resolution,
-                              including both close and distant views. If the
-                              product is on display or shown in use, kindly
-                              include those views as well.
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </Label>
-                      <div
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={handleDrop}
-                        onClick={() =>
-                          !isProcessing && inputRef.current?.click()
-                        }
+                    {goLiveImagesStillNeeded > 0
+                      ? `${photos.length} of ${MIN_GO_LIVE_IMAGES} needed`
+                      : `${photos.length} of ${MAX_GO_LIVE_IMAGES} photos`}
+                  </span>
+                }
+              >
+                <input
+                  ref={inputRef}
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/gif,image/webp,image/jpg"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  data-testid="add-photos-input"
+                />
+                <input
+                  ref={changeRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp,image/jpg"
+                  onChange={handleChangePhoto}
+                  className="hidden"
+                  data-testid="change-photo-input"
+                />
+
+                {photos.length === 0 ? (
+                  <button
+                    type="button"
+                    disabled={!productData}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={handleDrop}
+                    onClick={() => inputRef.current?.click()}
+                    className="w-full rounded-xl border-2 border-dashed border-[#E9A8CF] bg-[#FEF7FC] px-4 py-9 text-center enabled:hover:border-[#C64091] disabled:opacity-60"
+                  >
+                    <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#FCE7F3] text-[#C64091]">
+                      <CloudUpload className="h-7 w-7" aria-hidden />
+                    </span>
+                    <span className="mt-4 block text-base font-bold text-[#0F172A]">
+                      Drag & Drop images here
+                    </span>
+                    <span className="mt-1 block text-sm text-[#334155]">
+                      or{" "}
+                      <span className="font-semibold text-[#C64091] underline">
+                        browse files
+                      </span>{" "}
+                      (Select multiple)
+                    </span>
+                  </button>
+                ) : (
+                  <ul
+                    aria-label="Your photos"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={handleDrop}
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+                  >
+                    {photos.map((photo, idx) => (
+                      <li
+                        key={photo.url}
+                        data-testid="listing-photo"
                         className={cn(
-                          "mt-2 border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all",
-                          "border-[#C64091] bg-white hover:bg-[#FCE7F3]",
-                          isProcessing && "opacity-70 pointer-events-none",
+                          "overflow-hidden rounded-xl border bg-white",
+                          idx === 0 ? "border-[#C64091]" : "border-[#E2E8F0]",
                         )}
                       >
-                        <CloudUpload className="w-16 h-16 mx-auto text-[#C64091] mb-3" />
-                        <p className="font-semibold text-[#C64091]">
-                          Drag & Drop images here
-                        </p>
-                        <p className="text-sm text-[#6B7A99] mt-1">
-                          or{" "}
-                          <span className="text-[#C64091] font-semibold underline">
-                            browse files
-                          </span>{" "}
-                          (Select multiple)
-                        </p>
-                        <div className="flex flex-wrap justify-center gap-2 mt-3">
-                          <span className="px-2 py-1 rounded bg-[#FCE7F3] text-[#C64091] text-xs font-semibold">
-                            Min. 3 images
-                          </span>
-                          <span className="px-2 py-1 rounded bg-[#FCE7F3] text-[#C64091] text-xs">
-                            JPEG, PNG, GIF
-                          </span>
-                          <span className="px-2 py-1 rounded bg-[#FCE7F3] text-[#C64091] text-xs">
-                            Max 1MB
-                          </span>
-                          <span className="px-2 py-1 rounded bg-[#FCE7F3] text-[#C64091] text-xs">
-                            {hasRestrictedAspect
-                              ? "4:3, 3:2, 16:9"
-                              : "4:3, 3:2, 16:9 or 32:9"}
-                          </span>
-                        </div>
-                        <input
-                          ref={inputRef}
-                          type="file"
-                          multiple
-                          accept="image/png,image/jpeg,image/gif,image/webp,image/jpg"
-                          onChange={handleFileChange}
-                          className="hidden"
-                        />
-                      </div>
-
-                      {uploadError && (
-                        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-                          {uploadError}
-                        </div>
-                      )}
-
-                      {loadFailed && (
-                        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-                          We could not load this listing. Please refresh the page.
-                        </div>
-                      )}
-
-                      <input
-                        ref={changeRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/gif,image/webp,image/jpg"
-                        onChange={handleChangePhoto}
-                        className="hidden"
-                        data-testid="change-photo-input"
-                      />
-
-                      {photos.length > 0 && (
-                        <div className="mt-6">
-                          <Label className="text-base font-semibold flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <span>
-                              Your photos ({photos.length} of {MAX_GO_LIVE_IMAGES})
+                        <div className="relative aspect-square">
+                          <img
+                            src={photo.url}
+                            alt={`Listing ${idx + 1}`}
+                            className="h-full w-full object-contain"
+                          />
+                          {photo.file && (
+                            <span className="absolute left-2 top-2 rounded-md bg-[#15803D] px-2 text-[11px] font-semibold leading-5 text-white">
+                              New
                             </span>
-                            {goLiveImagesStillNeeded > 0 && (
-                              <span className="text-sm font-normal text-amber-800">
-                                — {goLiveImagesStillNeeded} more required
-                              </span>
-                            )}
-                          </Label>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-3">
-                            {photos.map((photo, idx) => (
-                              <div
-                                key={photo.url}
-                                data-testid="listing-photo"
-                                className={cn(
-                                  "rounded-lg overflow-hidden border-2 transition-all bg-white",
-                                  selectedPreviewImage === photo.url
-                                    ? "border-[#C64091]"
-                                    : "border-gray-200",
-                                )}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedPreviewImage(photo.url)}
-                                  className="relative block w-full aspect-[3/4] bg-gray-100"
-                                  aria-label={`Show photo ${idx + 1} in the preview`}
-                                >
-                                  <img
-                                    src={photo.url}
-                                    alt={`Listing ${idx + 1}`}
-                                    className="w-full h-full object-contain"
-                                  />
-                                  {photo.file && (
-                                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-medium">
-                                      New
-                                    </span>
-                                  )}
-                                </button>
-                                <div className="flex border-t border-gray-200 text-xs font-semibold">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleChangePhotoClick(idx)}
-                                    className="flex-1 py-2 text-[#C64091] hover:bg-[#FCE7F3]"
-                                    aria-label={`Change photo ${idx + 1}`}
-                                  >
-                                    Change
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemovePhoto(idx)}
-                                    className="flex-1 py-2 border-l border-gray-200 text-red-600 hover:bg-red-50"
-                                    aria-label={`Remove photo ${idx + 1}`}
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {!isMediaCategory && (
-                        <>
-                          <div className="mt-8">
-                            <div className="flex items-center gap-1">
-                              <Label className="text-base font-semibold">
-                                Size Chart & Additional Documents
-                              </Label>
-                              <TooltipProvider>
-                                <Tooltip open={sizeChartInfoOpen} onOpenChange={setSizeChartInfoOpen}>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      onClick={() => setSizeChartInfoOpen((open) => !open)}
-                                      className="text-[#6B7A99] hover:text-[#C64091]"
-                                      aria-label="More about Size Chart and Additional Documents"
-                                      aria-expanded={sizeChartInfoOpen}
-                                    >
-                                      <Info className="w-4 h-4" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="w-48 text-white rounded-md p-2 text-xs leading-relaxed">
-                                    Size Chart & Additional Documents: upload
-                                    clear dimension/size chart files and any
-                                    product packing or logistics documents.
-                                    Include details on dimensions, material, and
-                                    assembly instructions for accurate listing
-                                    and buyer confidence.
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </div>
-                            <div
-                              onDragOver={(e) => e.preventDefault()}
-                              onDrop={handleSizeChartDrop}
-                              onClick={() => sizechartRef.current?.click()}
-                              className="mt-2 border-2 border-dashed border-[#C64091] rounded-xl p-6 text-center cursor-pointer hover:bg-[#FCE7F3] transition-all"
-                            >
-                              {sizechart ? (
-                                <div className="flex items-center justify-center gap-2">
-                                  <ImageIcon className="w-10 h-10 text-[#C64091]" />
-                                  <span className="font-semibold text-[#C64091]">
-                                    {sizechart.name}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSizechart(null);
-                                      setSizeChartPreview(null);
-                                    }}
-                                    className="p-1 text-red-500 hover:bg-red-50 rounded"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              ) : (
-                                <>
-                                  <ImageIcon className="w-12 h-12 mx-auto text-[#C64091] mb-2" />
-                                  <p className="font-semibold text-[#C64091]">
-                                    Upload Size Chart / Dimensions
-                                  </p>
-                                  <p className="text-xs text-[#6B7A99] mt-1">
-                                    JPG, PNG, JPEG, WEBP, SVG (Max 5 MB)
-                                  </p>
-                                </>
-                              )}
-                              <input
-                                ref={sizechartRef}
-                                type="file"
-                                accept=".png,.jpeg,.jpg,.webp,.svg"
-                                onChange={handleSizeChartChange}
-                                className="hidden"
-                              />
-                            </div>
-                          </div>
-
-                          {requiresListingPeriod && (
-                            <div className="mt-6">
-                              <Label className="text-base font-semibold">
-                                Listing Period{" "}
-                                <span className="text-red-500">*</span>
-                              </Label>
-                              <div className="flex items-center gap-2 mt-2 max-w-[300px]">
-                                <Input
-                                  type="number"
-                                  min={1}
-                                  max={365}
-                                  placeholder="70"
-                                  {...register("listPeriod", {
-                                    required: requiresListingPeriod
-                                      ? "Listing period is required"
-                                      : false,
-                                    min: 1,
-                                    max: 365,
-                                  })}
-                                  className="text-center font-semibold text-[#C64091]"
-                                />
-                                <span className="text-sm text-[#6B7A99] py-2 px-3 bg-gray-100 rounded">
-                                  Days
-                                </span>
-                              </div>
-                              <p className="text-xs text-[#6B7A99] mt-1">
-                                Maximum 365 days
-                              </p>
-                            </div>
                           )}
-                        </>
-                      )}
-
-                      {isUploading && (
-                        <div className="mt-4">
-                          <div className="h-2 rounded-full bg-gray-200 overflow-hidden">
-                            <div
-                              className="h-full bg-[#C64091] transition-all"
-                              style={{ width: `${uploadProgress}%` }}
-                            />
-                          </div>
                         </div>
-                      )}
+                        <div className="flex items-center justify-between border-t border-[#E2E8F0] py-1 pl-2.5 pr-1 text-xs font-semibold">
+                          {idx === 0 ? (
+                            <span className="text-[#A03375]">Cover photo</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleMakeCover(idx)}
+                              aria-label={`Make photo ${idx + 1} the cover`}
+                              className="h-8 text-left text-[#0F172A] hover:text-[#C64091]"
+                            >
+                              Make cover
+                            </button>
+                          )}
+                          <span className="flex shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleChangePhotoClick(idx)}
+                              aria-label={`Change photo ${idx + 1}`}
+                              title="Change"
+                              className="grid h-8 w-7 place-items-center rounded-md text-[#0F172A] hover:text-[#C64091]"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePhoto(idx)}
+                              aria-label={`Remove photo ${idx + 1}`}
+                              title="Remove"
+                              className="grid h-8 w-7 place-items-center rounded-md text-[#B91C1C] hover:bg-[#FEF2F2]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                    {photos.length < MAX_GO_LIVE_IMAGES && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => inputRef.current?.click()}
+                          className="flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#E9A8CF] bg-[#FEF7FC] p-3 text-sm font-semibold text-[#C64091] hover:border-[#C64091]"
+                        >
+                          <CloudUpload className="h-6 w-6" aria-hidden />
+                          Add photos
+                          {goLiveImagesStillNeeded > 0 && (
+                            <span className="text-xs font-medium text-[#334155]">
+                              {goLiveImagesStillNeeded} more required
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
 
-                      <div className="flex justify-between pt-6 border-t border-gray-200">
+                <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
+                  {[
+                    ["Photos", `${MIN_GO_LIVE_IMAGES} to ${MAX_GO_LIVE_IMAGES}`],
+                    ["Type", "JPEG, PNG, GIF, WEBP"],
+                    ["Size", "Over 1 MB is made smaller for you"],
+                    [
+                      "Shape",
+                      hasRestrictedAspect
+                        ? "4:3, 3:2, 16:9"
+                        : "4:3, 3:2, 16:9 or 32:9",
+                    ],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex gap-1.5">
+                      <dt className="text-[#334155]">{label}:</dt>
+                      <dd className="font-semibold text-[#0F172A]">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </FormCard>
+
+              {!isMediaCategory && (
+                <FormCard
+                  icon={Ruler}
+                  title={
+                    <span>
+                      Size Chart & Additional Documents{" "}
+                      <InfoTip label="More about Size Chart and Additional Documents">
+                        Size Chart & Additional Documents: upload clear
+                        dimension/size chart files and any product packing or
+                        logistics documents. Include details on dimensions,
+                        material, and assembly instructions for accurate listing
+                        and buyer confidence.
+                      </InfoTip>
+                    </span>
+                  }
+                  aside={<OptionalTag />}
+                >
+                  <input
+                    ref={sizechartRef}
+                    type="file"
+                    accept=".png,.jpeg,.jpg,.webp"
+                    onChange={handleSizeChartChange}
+                    className="hidden"
+                    data-testid="size-chart-input"
+                  />
+                  {sizeChartPreview ? (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E2E8F0] p-3">
+                      <img
+                        src={sizeChartPreview}
+                        alt="Size chart"
+                        className="h-16 w-16 shrink-0 rounded-lg border border-[#E2E8F0] object-contain"
+                      />
+                      <p className="min-w-0 flex-1 basis-24 break-words text-sm font-semibold text-[#0F172A]">
+                        {sizechart?.name || "Size chart"}
+                      </p>
+                      <div className="flex gap-2">
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() =>
-                            navigate(
-                              `/${goLiveBackCategory}/${goLiveBackPath}${id ? `/${id}` : ""}`,
-                            )
-                          }
-                          data-testid="btn-back"
+                          className={cn(OUTLINE_BUTTON, "h-9 px-3 text-[13px]")}
+                          onClick={() => sizechartRef.current?.click()}
                         >
-                          <ArrowLeft className="w-4 h-4 mr-2" />
-                          Back
+                          Change
                         </Button>
-                        <Button
-                          type="submit"
-                          disabled={
-                            isUploading ||
-                            (requiresListingPeriod && !watch("listPeriod")) ||
-                            !productData ||
-                            goLiveImagesStillNeeded > 0
-                          }
-                          className="bg-[#C64091] hover:bg-[#A03375]"
-                          data-testid="btn-go-preview"
-                        >
-                          {isUploading
-                            ? `Uploading ${uploadProgress}%...`
-                            : "Go to Preview"}
-                          <ArrowRight className="w-4 h-4 ml-2" />
-                        </Button>
+                        {sizechart && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveSizeChart}
+                            aria-label="Remove size chart"
+                            className="grid h-9 w-9 place-items-center rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:border-[#B91C1C]"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden />
+                          </button>
+                        )}
                       </div>
                     </div>
-                  </form>
-                </div>
-              </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={handleSizeChartDrop}
+                      onClick={() => sizechartRef.current?.click()}
+                      className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border-2 border-dashed border-[#E2E8F0] px-4 py-5 text-center hover:border-[#C64091]"
+                    >
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#C64091]">
+                        <CloudUpload className="h-5 w-5" aria-hidden />
+                        Upload Size Chart / Dimensions
+                      </span>
+                      <span className="text-[13px] text-[#334155]">
+                        JPG, PNG, JPEG, WEBP (Max 5 MB)
+                      </span>
+                    </button>
+                  )}
+                </FormCard>
+              )}
 
-              <div className="lg:col-span-1">
-                <div className="form-section sticky top-6">
-                  <h3 className="font-semibold text-[#111827] mb-4">
-                    Marketplace Preview
-                  </h3>
-                  <div className="rounded-xl border border-gray-200 overflow-hidden bg-white">
-                    <div className="aspect-square bg-gray-100 flex items-center justify-center">
-                      {marketplacePreviewImage ? (
-                        <img
-                          src={marketplacePreviewImage}
-                          alt="Preview"
-                          className="w-full h-full object-contain"
-                          onError={() => {
-                            setFailedPreviewSources((prev) =>
-                              prev.includes(marketplacePreviewImage)
-                                ? prev
-                                : [...prev, marketplacePreviewImage],
-                            );
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-sm text-[#6B7A99]">
-                          No preview image
-                        </div>
+              {requiresListingPeriod && (
+                <FormCard
+                  icon={CalendarDays}
+                  title={
+                    <>
+                      Listing Period <span className="text-red-500">*</span>
+                    </>
+                  }
+                  desc="How many days buyers can see this listing."
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    <div className="flex flex-wrap gap-2">
+                      {LISTING_PERIODS.map(({ text, days }) => (
+                        <ChoiceChip
+                          key={days}
+                          selected={listPeriodDays === days}
+                          disabled={days > maxListingDays}
+                          onClick={() => setValue("listPeriod", String(days))}
+                        >
+                          {text}
+                        </ChoiceChip>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="listPeriod" className="shrink-0">
+                        Or enter days
+                      </Label>
+                      <Input
+                        id="listPeriod"
+                        type="number"
+                        min={1}
+                        max={Math.max(1, maxListingDays)}
+                        placeholder="70"
+                        aria-describedby="listPeriodHelp"
+                        aria-invalid={Boolean(listPeriodError)}
+                        {...register("listPeriod")}
+                        className={cn(
+                          "max-w-[120px]",
+                          listPeriodError && "border-red-500",
+                        )}
+                      />
+                    </div>
+                    <p
+                      id="listPeriodHelp"
+                      role={listPeriodError ? "alert" : undefined}
+                      className={cn(
+                        "text-[13px]",
+                        listPeriodError ? "text-red-600" : "text-[#334155]",
                       )}
-                    </div>
-                    <div className="p-4">
-                      <p className="font-semibold text-[#111827] truncate">
-                        {productData?.ProductName || "Product Name"}
-                      </p>
-                      <p className="text-[#C64091] font-bold mt-1">
-                        <img
-                          src={bxitoken}
-                          alt="BXI Token"
-                          className="w-4 h-4 inline-block ml-1"
-                        />{" "}
-                        {CommaSeparator(previewPrice || 0)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-4 p-4 rounded-lg bg-[#F8F9FA]">
-                    <p className="text-sm font-semibold text-[#6B7A99] mb-1">
-                      Tip
-                    </p>
-                    <p className="text-xs text-[#6B7A99]">
-                      Upload multiple images to see them in a carousel. Click
-                      any uploaded image to set it as the preview.
+                    >
+                      {listPeriodError ||
+                        (maxListingDays < 365
+                          ? `Maximum ${maxListingDays} days, because the product expires then.`
+                          : "Maximum 365 days")}
                     </p>
                   </div>
-                </div>
-              </div>
-            </div>
+                </FormCard>
+              )}
 
-            {sizeChartPreview && (
-              <div className="mt-8 form-section">
-                <Label className="text-sm font-semibold">Size Chart</Label>
-                <img
-                  src={sizeChartPreview}
-                  alt="Size chart"
-                  className="mt-2 max-w-xs rounded border"
-                />
-              </div>
-            )}
+              {uploadError && (
+                <p role="alert" className={ERROR_BOX}>
+                  {uploadError}
+                </p>
+              )}
+
+              {isUploading && (
+                <div
+                  role="progressbar"
+                  aria-label="Uploading photos"
+                  aria-valuenow={uploadProgress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-2 overflow-hidden rounded-full bg-[#E2E8F0]"
+                >
+                  <div
+                    className="h-full bg-[#C64091]"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
+
+              <FormActionBar stillNeeded={productData ? stillNeeded : []}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    navigate(
+                      `/${goLiveBackCategory}/${goLiveBackPath}${id ? `/${id}` : ""}`,
+                    )
+                  }
+                  className={cn(OUTLINE_BUTTON, "px-3 sm:px-5")}
+                  data-testid="btn-back"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isUploading || isPreparing || !productData || stillNeeded.length > 0}
+                  className={cn(
+                    PRIMARY_BUTTON,
+                    "flex-1 px-3 sm:min-w-[180px] sm:flex-none sm:px-6",
+                  )}
+                  data-testid="btn-go-preview"
+                >
+                  {isUploading
+                    ? `Uploading ${uploadProgress}%...`
+                    : isPreparing
+                      ? "Preparing photos..."
+                      : "Go to Preview"}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </FormActionBar>
+            </form>
           </main>
         </div>
       </div>
