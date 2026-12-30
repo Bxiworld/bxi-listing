@@ -190,19 +190,40 @@ export default function MediaMultiplexProductInfo() {
     setSelectedState(ALL_STATES_VALUE);
   }, [id]);
 
-  // Fetch multiplex screens (id = productId; API resolves MultiplexScreen by ProductId)
+  // Prefer MultiplexScreenId (same as preview). ProductId-only lookup misses older
+  // screen docs and leaves rows empty → Save & Next stays disabled under admin review.
   useEffect(() => {
     if (!id) return;
+    const screenKey = productData?.MultiplexScreenId || id;
     const fetchScreens = async () => {
       try {
-        const res = await mediaApi.getMultiplexScreensById(id);
+        const res = await mediaApi.getMultiplexScreensById(screenKey);
         const mappedRows = mapMultiplexDocToGridRows(res?.data?.data);
         setRows(mappedRows);
         setFilteredRows(mappedRows);
       } catch (error) {
         const status = error?.response?.status;
-        // No MultiplexScreen doc yet (user has not uploaded Excel) — expected, not an error.
         if (status === 404) {
+          if (
+            productData?.MultiplexScreenId &&
+            String(screenKey) === String(productData.MultiplexScreenId)
+          ) {
+            try {
+              const retry = await mediaApi.getMultiplexScreensById(id);
+              const mappedRows = mapMultiplexDocToGridRows(retry?.data?.data);
+              setRows(mappedRows);
+              setFilteredRows(mappedRows);
+              return;
+            } catch (retryErr) {
+              if (retryErr?.response?.status === 404) {
+                setRows([]);
+                setFilteredRows([]);
+                return;
+              }
+              console.error('Error fetching screens (retry):', retryErr);
+              return;
+            }
+          }
           setRows([]);
           setFilteredRows([]);
           return;
@@ -211,7 +232,7 @@ export default function MediaMultiplexProductInfo() {
       }
     };
     void fetchScreens();
-  }, [id]);
+  }, [id, productData?.MultiplexScreenId]);
 
   // Filter rows by state (Excel `State` column when present; else infer from city list)
   useEffect(() => {
@@ -328,8 +349,30 @@ export default function MediaMultiplexProductInfo() {
     setMediaVariations(mediaVariations.filter((_, i) => i !== idx));
   };
 
+  const hasLinkedScreens =
+    rows.length > 0 || Boolean(productData?.MultiplexScreenId);
+  const submittedStatuses = new Set([
+    'pendingapproval',
+    'Approved',
+    'Rejected',
+    'Delist',
+    'Expiry',
+    'Review',
+  ]);
+  const isSubmittedListing = submittedStatuses.has(
+    String(productData?.ProductUploadStatus || ''),
+  );
+
+  const continueSubmittedListing = () => {
+    if (!hasLinkedScreens) {
+      toast.error('Please upload Excel with multiplex screens');
+      return;
+    }
+    void navigate(`/mediaonline/mediamultiplextechinfo/${id}`);
+  };
+
   const onSubmit = async (data) => {
-    if (rows.length === 0) {
+    if (!hasLinkedScreens) {
       toast.error('Please upload Excel with multiplex screens');
       return;
     }
@@ -595,11 +638,16 @@ export default function MediaMultiplexProductInfo() {
                 Back
               </Button>
               <Button
-                type="submit"
-                disabled={isSubmitting || rows.length === 0}
+                type={isSubmittedListing ? 'button' : 'submit'}
+                onClick={isSubmittedListing ? continueSubmittedListing : undefined}
+                disabled={isSubmitting || !hasLinkedScreens}
                 className="bg-[#C64091] hover:bg-[#A03375]"
               >
-                {isSubmitting ? 'Saving...' : 'Save & Next'}
+                {isSubmitting
+                  ? 'Saving...'
+                  : isSubmittedListing
+                    ? 'Next'
+                    : 'Save & Next'}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
