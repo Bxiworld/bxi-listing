@@ -17,7 +17,7 @@ const API_BASE_URL = (process.env.REACT_APP_API_URL || 'https://apiv1production.
 // It passes a short-lived, single-use `code` which we exchange (POST
 // /auth/handoff/exchange) for a real session token that never appears in the
 // address bar. The code is stripped from the URL immediately and is rejected on
-// any replay. `sellertoken` is still read for backward-compat during rollout.
+// any replay. A raw token in the address is never accepted, only removed.
 const SELLER_TOKEN_KEY = 'bxi_auth_token';
 const ADMIN_TOKEN_KEY = 'admintoken';
 
@@ -52,12 +52,11 @@ const captureAuthFromUrl = () => {
   try {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
-    const legacyToken = params.get('sellertoken');
+
+    // Strip immediately so nothing here can be reused from the history.
+    stripUrlParams(['code', 'sellertoken', 'admintoken']);
 
     if (code) {
-      // Strip immediately so the code cannot be reused from history/address bar,
-      // then exchange it once for a real token.
-      stripUrlParams(['code', 'sellertoken']);
       handoffReady = (async () => {
         try {
           const res = await axios.post(
@@ -72,19 +71,6 @@ const captureAuthFromUrl = () => {
           // then require its own login instead of granting replayed access.
         }
       })();
-      return;
-    }
-
-    if (legacyToken) {
-      sessionStorage.setItem(SELLER_TOKEN_KEY, legacyToken);
-      stripUrlParams(['sellertoken']);
-    }
-
-    // Links from an admin panel that is not updated yet.
-    const legacyAdminToken = params.get('admintoken');
-    if (legacyAdminToken) {
-      storeSession(legacyAdminToken, true);
-      stripUrlParams(['admintoken']);
     }
   } catch (e) {
     console.error('[API] Error capturing auth from URL:', e);
@@ -149,28 +135,49 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor
+const SESSION_ENDED = 'bxi:session-ended';
+
+/** Runs `listener` when the login ends while the app is open. */
+export const onSessionEnded = (listener) => {
+  window.addEventListener(SESSION_ENDED, listener);
+  return () => window.removeEventListener(SESSION_ENDED, listener);
+};
+
+let sessionCheck = null;
+/**
+ * Asks the server whether this login still works. Several failed calls at once
+ * share one check. A network problem is not a logout.
+ */
+export const checkSession = () => {
+  sessionCheck =
+    sessionCheck ||
+    (async () => {
+      const config = { isSessionCheck: true };
+      try {
+        const token = getAdminToken();
+        if (token) {
+          config.headers = { Authorization: `Bearer ${token}` };
+          await api.get('api/v1/admin/getloggedinnuser', config);
+        } else {
+          await api.get('auth/logged_user', config);
+        }
+      } catch (error) {
+        if ([401, 403].includes(error?.response?.status)) {
+          window.dispatchEvent(new window.Event(SESSION_ENDED));
+        }
+      } finally {
+        sessionCheck = null;
+      }
+    })();
+  return sessionCheck;
+};
+
+// A 403 can also mean "not allowed" while still logged in, so both are checked.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response) {
-      switch (error.response.status) {
-        case 401:
-          console.error('Unauthorized - redirecting to login');
-          break;
-        case 403:
-          console.error('Forbidden');
-          break;
-        case 404:
-          console.error('Not found');
-          break;
-        case 500:
-          console.error('Server error');
-          break;
-        default:
-          break;
-      }
-    }
+    const isRefused = [401, 403].includes(error?.response?.status);
+    if (isRefused && !error.config?.isSessionCheck) void checkSession();
     return Promise.reject(error);
   }
 );

@@ -71,6 +71,7 @@ import {
   inferVoucherLocationModesFromProduct,
   normalizeManualStoreLocations,
 } from "../utils/voucherLocation";
+import { toWebLink } from "../utils/webLink";
 
 function shouldHideMinMaxOrderQtyForMediaPreview(product) {
   if (!isMediaListing(product)) return false;
@@ -382,6 +383,16 @@ const Points = ({ text }) => (
 
 const EmptyNote = ({ children }) => <p className="text-sm text-[#334155]">{children}</p>;
 
+/** A link typed by the seller. Shown as plain text when it is not a web address. */
+const SellerLink = ({ value }) => {
+  const href = toWebLink(value);
+  return href ? (
+    <ExternalLink href={href}>{value}</ExternalLink>
+  ) : (
+    <p className="break-all text-sm text-[#334155]">{value}</p>
+  );
+};
+
 const ExternalLink = ({ href, children }) => (
   <a
     href={href}
@@ -649,7 +660,7 @@ const VoucherDetails = ({ product, storeLocations }) => {
       ))}
       {redemptionUrl && (
         <FactSection title="Redemption URL">
-          <ExternalLink href={redemptionUrl}>{redemptionUrl}</ExternalLink>
+          <SellerLink value={redemptionUrl} />
         </FactSection>
       )}
       {(showSingle || showMany) && (
@@ -714,11 +725,7 @@ const MediaDetails = ({ product, rows }) => {
       )}
       {uploadLink && (
         <FactSection title="Content Upload Link">
-          {/^https?:\/\//i.test(uploadLink) ? (
-            <ExternalLink href={uploadLink}>{uploadLink}</ExternalLink>
-          ) : (
-            <p className="break-all text-sm text-[#334155]">{uploadLink}</p>
-          )}
+          <SellerLink value={uploadLink} />
         </FactSection>
       )}
       {remarks.length > 0 && (

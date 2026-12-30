@@ -2,31 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { waitForSellerHandoff } from '../utils/api';
 import { canListProducts } from '../utils/memberAccess';
+import { goToLogin } from '../utils/loginUrl';
 import NoListingAccess from './guards/NoListingAccess';
-
-const LOGIN_URL = (
-  process.env.REACT_APP_LOGIN_URL ||
-  process.env.REACT_APP_DASHBOARD_URL ||
-  'https://bxi-dashboard-skrsv.ondigitalocean.app/login'
-).replace(/\/+$/, '');
-
-const DASHBOARD_URL = (
-  process.env.REACT_APP_DASHBOARD_URL ||
-  'https://bxi-dashboard-skrsv.ondigitalocean.app'
-).replace(/\/+$/, '');
-
-function getEntrySource() {
-  try {
-    const q = new URLSearchParams(window.location.search);
-    return (
-      q.get('source') ||
-      sessionStorage.getItem('listing_entry_source') ||
-      ''
-    );
-  } catch {
-    return '';
-  }
-}
+import SessionEndedDialog from './SessionEndedDialog';
 
 /**
  * Auth guard: wait for any dashboard handoff code exchange, then require a
@@ -60,24 +38,17 @@ export function AuthGuard({ children }) {
     );
   }
 
-  if (LOGIN_URL && !isAuthenticated) {
-    const source = getEntrySource();
-    const returnTo = window.location.href;
-    // Dashboard handoff failed / missing → send back to the matching dashboard
-    // login (dev UAT), never a hardcoded production host.
-    const loginBase =
-      source === 'dashboard'
-        ? `${DASHBOARD_URL}/login`
-        : LOGIN_URL.includes('/login')
-          ? LOGIN_URL
-          : `${LOGIN_URL}/login`;
-    window.location.href = `${loginBase}?redirect=${encodeURIComponent(returnTo)}`;
+  if (!isAuthenticated) {
+    goToLogin();
     return null;
   }
 
-  if (isAuthenticated && !canListProducts(user)) return <NoListingAccess />;
-
-  return children;
+  return (
+    <>
+      {canListProducts(user) ? children : <NoListingAccess />}
+      <SessionEndedDialog />
+    </>
+  );
 }
 
 export default AuthGuard;
