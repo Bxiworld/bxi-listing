@@ -204,8 +204,8 @@ const StoreSheet = ({ file, rows, onChange }) => {
     }
     try {
       const locations = parseStoreLocations(await readWorkbook(next));
-      if (!locations.some(isCompleteStoreAddress)) {
-        toast.error('No complete store found in this file. Please use the sample format.');
+      if (locations.length === 0) {
+        toast.error('No store found in this file. Please use the sample format.');
         return;
       }
       onChange({ storeFile: next, sheetRows: locations });
@@ -231,13 +231,14 @@ const StoreSheet = ({ file, rows, onChange }) => {
       </div>
       {rows.length > 0 && (
         <p role="status" className="text-sm font-semibold text-[#15803D]">
-          {complete} store{complete === 1 ? '' : 's'} {file ? 'found in your file' : 'saved'}
+          {rows.length} store{rows.length === 1 ? '' : 's'} {file ? 'found in your file' : 'saved'}
         </p>
       )}
       {complete < rows.length && (
         <p className="text-sm text-[#92400E]">
-          {rows.length - complete} row{rows.length - complete === 1 ? ' is' : 's are'} left out
-          because the area, landmark, city or state is empty.
+          {rows.length - complete} row{rows.length - complete === 1 ? ' has' : 's have'} an empty
+          area, landmark, city or state. Buyers will see {rows.length - complete === 1 ? 'it' : 'them'} as
+          uploaded.
         </p>
       )}
     </>

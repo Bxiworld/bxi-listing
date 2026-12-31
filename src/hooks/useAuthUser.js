@@ -14,6 +14,13 @@ const getCompanyTypes = async () => {
   return res?.data || [];
 };
 
+/** The server checks this too; here it only avoids showing a page that can't work. */
+const canAdminList = (admin) =>
+  String(admin.role || '').trim() === 'SUPER_ADMIN' ||
+  (Array.isArray(admin.acess) ? admin.acess : []).some((key) =>
+    ['All', 'SELLERHUB'].includes(String(key || '').trim())
+  );
+
 const loadAdminSession = async (adminUser) => {
   const session = {
     ...SIGNED_OUT,
@@ -83,7 +90,8 @@ const loadSession = async () => {
   } catch (adminError) {
     console.warn('[useAuthUser] Admin auth check failed:', adminError?.message);
   }
-  return adminUser?._id ? loadAdminSession(adminUser) : loadSellerSession();
+  if (!adminUser?._id) return loadSellerSession();
+  return canAdminList(adminUser) ? loadAdminSession(adminUser) : SIGNED_OUT;
 };
 
 /**

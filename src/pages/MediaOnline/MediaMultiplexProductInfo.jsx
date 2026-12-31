@@ -42,6 +42,12 @@ const getScreens = async (id) => {
   }
 };
 
+// Older screen lists are linked by their own id and not by the listing's id.
+const getListingScreens = async (linkedScreenId, id) => {
+  const linked = linkedScreenId ? await getScreens(linkedScreenId) : [];
+  return linked.length ? linked : getScreens(id);
+};
+
 const firstText = (...values) => String(values.find((value) => !isBlank(value)) ?? '').trim();
 
 const readForm = (product) => {
@@ -63,6 +69,8 @@ export default function MediaMultiplexProductInfo() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { product, setProduct, loadFailed } = useMediaListing(id);
+  const isLoaded = Boolean(product);
+  const linkedScreenId = product?.MultiplexScreenId;
   const [rows, setRows] = useState(null);
   const [rowsFailed, setRowsFailed] = useState(false);
   const [form, setForm] = useState(null);
@@ -83,14 +91,15 @@ export default function MediaMultiplexProductInfo() {
   }, [product, form]);
 
   useEffect(() => {
+    if (!isLoaded) return undefined;
     let isCurrent = true;
-    getScreens(id)
+    getListingScreens(linkedScreenId, id)
       .then((screens) => isCurrent && setRows(screens))
       .catch(() => isCurrent && setRowsFailed(true));
     return () => {
       isCurrent = false;
     };
-  }, [id]);
+  }, [id, isLoaded, linkedScreenId]);
 
   if (!form || !rows) {
     return <FormLoading error={(loadFailed || rowsFailed) && LOAD_ERROR} />;

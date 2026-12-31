@@ -1,10 +1,10 @@
 const clean = (url) => url.replace(/\/+$/, '');
 
 const DASHBOARD_URL = clean(
-  process.env.REACT_APP_DASHBOARD_URL || 'https://bxi-dashboard-skrsv.ondigitalocean.app',
+  process.env.REACT_APP_DASHBOARD_URL || 'https://app.bxiworld.com',
 );
 const ADMIN_URL = clean(
-  process.env.REACT_APP_ADMIN_URL || 'https://development-admin-coagb.ondigitalocean.app',
+  process.env.REACT_APP_ADMIN_URL || 'https://admin.bxiworld.com',
 );
 const LOGIN_URL = clean(process.env.REACT_APP_LOGIN_URL || DASHBOARD_URL);
 

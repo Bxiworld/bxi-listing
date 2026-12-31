@@ -1,3 +1,4 @@
+import { hasStoreLocationContent } from './voucherLocation';
 import * as XLSX from 'xlsx';
 
 export const MAX_SHEET_BYTES = 10 * 1024 * 1024;
@@ -34,7 +35,7 @@ export function parseStoreLocations(workbook) {
         pincode: (read.pincode || '').replace(/\D/g, ''),
       };
     })
-    .filter((row) => row.area || row.landmark || row.city || row.state);
+    .filter(hasStoreLocationContent);
 }
 
 /** Throws a message for the seller when the sheet can't be used. */
